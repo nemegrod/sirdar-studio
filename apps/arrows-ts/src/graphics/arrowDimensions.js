@@ -1,6 +1,30 @@
 import {getStyleSelector} from "../selectors/style";
 import {adaptForBackground} from "./backgroundColorAdaption";
 import {selectionBorder} from "../model/colors";
+import {isRdf} from "../model/rdf/notation";
+import {isTypeArrow} from "../model/rdf/layers";
+
+// Each side of an open head makes 30 degrees with the shaft
+const openHeadHalfAngle = Math.PI / 6
+
+// An rdf:type arrow: dashed, half as wide, with an open head at the class
+const typeArrowDimensions = arrowWidth => {
+  const width = arrowWidth / 2
+  const headWidth = arrowWidth + 6 * Math.sqrt(arrowWidth)
+  const sideLength = headWidth / (2 * Math.tan(openHeadHalfAngle))
+  // How far the mitred point reaches beyond the vertex of the two sides
+  const point = width / (2 * Math.sin(openHeadHalfAngle))
+  return {
+    arrowWidth: width,
+    hasArrowHead: true,
+    headWidth,
+    headHeight: sideLength + point,
+    // headHeight - chinHeight is where the shaft ends: at the vertex
+    chinHeight: sideLength,
+    dash: [4 * width, 3 * width],
+    openHead: true
+  }
+}
 
 export const relationshipArrowDimensions = (resolvedRelationship, graph, leftNode) => {
   const style = styleKey => getStyleSelector(resolvedRelationship.relationship, styleKey)(graph)
@@ -37,6 +61,11 @@ export const relationshipArrowDimensions = (resolvedRelationship, graph, leftNod
     headHeight,
     chinHeight,
     separation,
-    leftToRight
+    leftToRight,
+    // Not for LPG, whose SVG export stays as it is
+    ...(isRdf(graph) && {unfilledShaft: true}),
+    ...(isTypeRelationship(resolvedRelationship, graph) && typeArrowDimensions(arrowWidth))
   }
 }
+
+const isTypeRelationship = ({from, to}, graph) => isRdf(graph) && isTypeArrow(from.node, to.node)

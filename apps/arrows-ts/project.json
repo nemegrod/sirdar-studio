@@ -6,6 +6,7 @@
   "targets": {
     "build": {
       "executor": "@nx/vite:build",
+      "dependsOn": [],
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
@@ -37,21 +38,6 @@
         }
       }
     },
-    "preview": {
-      "executor": "@nx/vite:preview-server",
-      "defaultConfiguration": "development",
-      "options": {
-        "buildTarget": "arrows-ts:build"
-      },
-      "configurations": {
-        "development": {
-          "buildTarget": "arrows-ts:build:development"
-        },
-        "production": {
-          "buildTarget": "arrows-ts:build:production"
-        }
-      }
-    },
     "test": {
       "executor": "@nx/vite:test",
       "outputs": ["coverage/apps/arrows-ts"],
@@ -65,12 +51,6 @@
       "outputs": ["{options.outputFile}"],
       "options": {
         "lintFilePatterns": ["apps/arrows-ts/**/*.{ts,tsx,js,jsx}"]
-      }
-    },
-    "serve-static": {
-      "executor": "@nx/web:file-server",
-      "options": {
-        "buildTarget": "arrows-ts:build"
       }
     }
   },

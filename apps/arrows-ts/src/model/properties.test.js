@@ -1,4 +1,4 @@
-import {combineProperties} from "./properties";
+import {combineProperties, setArrowsProperty} from "./properties";
 
 it('confirms properties from a single entity are self-consistent', () => {
   const entities = [
@@ -22,4 +22,11 @@ it('combines properties from different entities', () => {
     c: {status: 'INCONSISTENT'},
     d: {status: 'PARTIAL'}
   })
+})
+
+it('sets a style value without changing the entity it was given', () => {
+  const entity = {id: 'n0', style: {radius: 50}}
+  const changed = setArrowsProperty(entity, 'radius', 80)
+  expect(changed.style).toEqual({radius: 80})
+  expect(entity).toEqual({id: 'n0', style: {radius: 50}})
 })

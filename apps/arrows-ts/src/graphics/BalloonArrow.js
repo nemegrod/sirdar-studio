@@ -1,5 +1,5 @@
 import {Point} from "../model/Point";
-import arrowHead from "./arrowHead";
+import arrowHead, {strokeShaftAndHead} from "./arrowHead";
 import BoundingBox from "./utils/BoundingBox";
 import {perpendicular} from "./utils/angles";
 
@@ -35,16 +35,10 @@ export class BalloonArrow {
     ctx.rotate(this.angle)
     ctx.beginPath()
     this.path(ctx)
-    ctx.lineWidth = this.dimensions.arrowWidth
-    ctx.strokeStyle = this.dimensions.arrowColor
-    ctx.stroke()
-    if (this.dimensions.hasArrowHead) {
+    strokeShaftAndHead(ctx, this.dimensions, () => {
       ctx.rotate(Math.PI + this.deflection)
       ctx.translate(-this.nodeRadius, 0)
-      ctx.fillStyle = this.dimensions.arrowColor
-      arrowHead(ctx, this.dimensions.headHeight, this.dimensions.chinHeight, this.dimensions.headWidth, true, false)
-      ctx.fill()
-    }
+    })
     ctx.restore()
   }
 

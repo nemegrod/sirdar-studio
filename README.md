@@ -1,91 +1,96 @@
-# [arrows.app](https://arrows.neo4jlabs.com/)
+# Sirdar Studio
 
-![Arrow.app logo](https://arrows.neo4jlabs.com/arrows_logo.svg)
+Sirdar Studio is a web app for drawing graphs. You draw either a labelled property graph (LPG) or an RDF graph, and you can import and export your diagrams.
 
-**🚨 NOTE:** The domain https://arrows.app was unavialable, we've restored access (esp. for locally stored graphs). Sorry for the issues (Expiry/Google/Squarespace). We're planning to permanently move the app to https://arrows.neo4jlabs.com/ 
+The app runs at <https://studio.sirdar.se/>. You need no account and no installation.
 
-Web-based tool for drawing pictures of graphs, for use in documents or presentations.
+## What you can do
 
-* **Quick:** Intuitive drawing with a mouse.
-* **Neo4j Property Graph Model:** Draw nodes, relationships, properties, labels.
-* **Fine-grained Styling:** Control sizes, layouts, colors.
-* **Export as image:** Use images in documents or presentations.
-* **Export as Cypher:** Run Cypher to create graphs in a Neo4j database.
+- **Draw an LPG diagram:** nodes with labels, relationships with types, and properties on both.
+- **Draw an RDF diagram:** an ontology with classes and properties, and individuals that belong to the classes. The ontology and the individuals are two layers that you can show or hide.
+- **Style a diagram:** choose colours, sizes and fonts.
+- **Use view mode:** the app arranges the nodes with a live layout. You can keep the result, or go back to the positions you had.
+- **Import and export:**
 
-Arrows.app is only for drawing pictures of graphs.
-Interested in visualizing your Neo4j graph database instead? Please see our other pages about
-[Neo4j Bloom](https://neo4j.com/bloom/),
-[Neo4j Browser](https://neo4j.com/developer/neo4j-browser/),
-and [Graph Visualization](https://neo4j.com/developer/tools-graph-visualization/) in general.
+| Diagram | Import | Export |
+|---|---|---|
+| LPG | JSON, plain text | PNG, SVG, Cypher, JSON, URL, GraphQL |
+| RDF | JSON, Turtle, N-Triples, plain text | PNG, SVG, Turtle, JSON, URL |
 
-Arrows.app powered by [Neo4j Labs](https://neo4j.com/labs/).
+JSON is the format of arrows.app, with additions for RDF diagrams. Plain text gives one node for each cell, as from a spreadsheet. The URL holds the whole diagram, and opens it in the same installation of the app.
 
-## Issues and Feedback
+## Where your diagrams are
 
-To report a problem that needs fixing, please create an [issue](https://github.com/neo4j-labs/arrows.app/issues).
+Diagrams are saved in your browser only. They are not sent to a server, so they are not available in another browser or on another computer.
 
-For suggestions and feedback, please start a [discussion](https://github.com/neo4j-labs/arrows.app/discussions).
+**If you clear the browser's data for the site, your diagrams are deleted.** Export a diagram as JSON to keep a copy or to move it. To open the copy, create a new diagram of the same kind, LPG or RDF, and import the file.
 
-To chat directly with the developers about contributing code, join us over on [Neo4j Discord #neo4j-arrows](https://discord.gg/neo4j).
+The import does not bring back the diagram's name or the style set for the whole diagram, such as its theme and background colour; styles set on single nodes and arrows are kept. To keep the name and the whole style too, also save the link from the URL export: it opens the complete diagram.
 
-**Deploying to GCP:** See [DEPLOYMENT.md](DEPLOYMENT.md) for the publishing workflow, prerequisites (GCP project, API key, Secret Manager), and how to deploy to production or staging.
+## Getting started
 
-## Arrows for VS Code
+This is for running the app on your own computer. It requires Node 20.
 
-A VS Code extension lives under [`arrows-code/`](arrows-code/) and embeds the same canvas inside `.arrows` file tabs with two-way sync to the underlying JSON. It reuses the web app via a Vite embed entry rather than duplicating any canvas code. See [`arrows-code/README.md`](arrows-code/README.md) for build and install instructions, and [`arrows-code/apps/vscode-arrows/README.md`](arrows-code/apps/vscode-arrows/README.md) for end-user docs.
+```bash
+npm ci
+npm run dev
+```
 
----
+| Command | What it does |
+|---|---|
+| `npm run dev` | Serves the app with live reload at <http://localhost:4200> |
+| `npm run build` | Makes the production build in `dist/apps/arrows-ts` |
+| `npm test` | Runs the unit tests once |
+| `npm run preview` | Serves the existing production build at <http://localhost:4300>; run `npm run build` first |
+| `npm run e2e` | Builds the app, serves it at port 4300 and checks it in Chromium |
 
-# Arrows codebase
+`npm run e2e` needs a Chromium browser. Either install the one that Playwright expects once, with `npx playwright install chromium`, or set `CHROMIUM_PATH` to an existing one:
 
-This repository contains two things:
+```bash
+CHROMIUM_PATH=/path/to/chrome npm run e2e
+```
 
-1) Dependency-free JS code for rendering graphs to Canvas and SVG.
-1) A React-Redux app for creating and editing pictures of graphs.
+On Linux, `npx playwright install-deps chromium` installs the system libraries that Chromium needs, if they are missing.
 
-This repository is the logical successor to https://github.com/apcj/arrows but shares
-no code at all.
+## Origin
 
-## Key Features
+Sirdar Studio is based on [arrows.app](https://github.com/neo4j-labs/arrows.app) from Neo4j Labs. This repository starts from the full Git history of arrows.app up to commit `391d8d3` (tag `upstream-base`), and everything after that commit is the work of Sirdar Studio. It is an independent project and is not affiliated with or endorsed by Neo4j.
 
-* Quick: Intuitive drawing with a mouse.
-* Neo4j Property Graph Model. Explicit support for: nodes, relationships, properties, labels.
-* Fine-grained Styling. Control over: sizes, positions, colors.
-* Export images. Main intended use is to create images for documents or presentations.
-* Export Cypher to create graphs in Neo4j
+## What is changed from arrows.app
 
-## Anti-features
+Most files of arrows.app are modified, and many are removed. The main changes:
 
-_Things this code doesn't do._
+**Added**
 
-* It's not (yet) a library. You can't use this for drawing a graph in some other application.
-  But maybe this will be possible in the future. The hope is that in the long term some of the
-  advanced rendering features might be widely adopted across Neo4j products.
-* No direct connection to a database. There is some (currently disabled) functionality that 
-  stores pictures to a Neo4j database. However, it was never the intention that this tool should
-  support running queries against a database, or exploring a graphs in the way that is possible
-  with Neo4j Browser and Neo4j Bloom.
-* There is no automated layout. The user has to drag nodes to where they are wanted.
-* Styling is very powerful, but deliberately not semantic like in Browser and Bloom. For example,
-  there is no way to say that all nodes with a certain label should have a certain colour.
-  Instead the user will have to select all the nodes with that label, then set the colour.
+- RDF diagrams, next to the LPG diagrams of arrows.app: classes, properties and individuals in two layers, with the rules of RDF, RDFS and a part of OWL.
+- Import of Turtle and N-Triples, and export of Turtle.
+- View mode, where the app arranges the nodes with a live layout.
+- The fonts are shipped with the app, so the app makes no request to another host.
+- Browser tests with Playwright, and more unit tests.
 
-## Current status
+**Removed**
 
-In development as an open-source project with core contributors from Neo4j, managed under Neo4j Labs.
+- Storage in Google Drive, the connection to a Neo4j database, and usage tracking with their keys.
+- The VS Code extension (`arrows-code`), the older app `apps/arrows-app` and the shared libraries under `libs/`.
+- The deployment files for Google Cloud and the tooling files for Cursor and Spec Kit.
 
-## Copyright Notice
+**Changed**
 
-Copyright 2017-2023 by Neo4j, Inc.
+- The name, the texts and the About and Help dialogs.
+- Diagrams are saved in the browser only. Settings are stored under keys that start with `sirdar-studio.`, and the format of a saved diagram is the one of arrows.app.
 
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
+Exports to PNG, SVG, Cypher, GraphQL, JSON and URL work as in arrows.app.
 
-       http://www.apache.org/licenses/LICENSE-2.0
+## Contributing
 
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
+Comments, bug reports and pull requests are welcome in the [issues](https://github.com/nemegrod/sirdar-studio/issues) and [pull requests](https://github.com/nemegrod/sirdar-studio/pulls) of this repository. Run `npm test` before you open a pull request.
+
+Sirdar Studio is maintained by [Niklas Emegård](https://www.linkedin.com/in/niklasemegard/).
+
+## License
+
+Sirdar Studio is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+
+arrows.app is Copyright 2017-2023 by Neo4j, Inc. and licensed under the Apache License, Version 2.0. The changes made for Sirdar Studio are Copyright 2026 by Niklas Emegård, under the same license.
+
+The fonts have their own license, the SIL Open Font License 1.1. The font files and their license texts are in [apps/arrows-ts/public/fonts](apps/arrows-ts/public/fonts).

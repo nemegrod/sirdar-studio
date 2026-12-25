@@ -1,70 +1,71 @@
 import React, {Component} from 'react'
 import GraphContainer from "../containers/GraphContainer"
 import {connect} from 'react-redux'
-import withKeybindings, { ignoreTarget } from '../interactions/Keybindings'
+import withKeybindings, { isTextTarget, ownsKey, startsText } from '../interactions/Keybindings'
 import {windowResized} from "../actions/applicationLayout"
+import {startTypingOnNode} from "../actions/selection"
 import HeaderContainer from '../containers/HeaderContainer'
+import CanvasOverlays from "../components/CanvasOverlays"
 import InspectorChooser from "../containers/InspectorChooser"
-import {computeCanvasSize, inspectorWidth} from "@neo4j-arrows/model";
+import {computeCanvasSize, inspectorWidth} from "../model/applicationLayout";
 import ExportContainer from "../containers/ExportContainer";
-import GoogleSignInModal from "../components/editors/GoogleSignInModal";
 import HelpModal from "../components/HelpModal";
-import GoogleDrivePicker from '../components/GoogleDrivePickerWrapper'
-import {getFileFromGoogleDrive, pickDiagramCancel} from "../actions/storage"
+import AboutModal from "../components/AboutModal";
 import FooterContainer from "../containers/FooterContainer";
 import LocalStoragePickerContainer from "../containers/LocalStoragePickerContainer";
 import SaveAsContainer from "../containers/SaveAsContainer";
 import ImportContainer from "../containers/ImportContainer";
-import {handlePaste} from "../actions/import";
+import {pasteOnCanvas} from "../actions/turtleImport";
 import {handleCopy} from "../actions/export";
-import {linkToGoogleFontsCss} from "../graphics/utils/fontWrangling";
-import {handleImportMessage} from "../reducers/storage";
+import NewDiagramModal from "../components/NewDiagramModal";
+import PasteRefusedModal from "../components/PasteRefusedModal";
+import HiddenContentModal from "../components/HiddenContentModal";
+import UnsavedChangesModal from "../components/UnsavedChangesModal";
+import {getPresentGraph} from "../selectors";
+import {isRdf} from "../model/rdf/notation";
 
 import './App.css'
 
 export interface AppProps {
   inspectorVisible:boolean;
+  viewModeActive:boolean;
+  saveFailed:boolean;
+  openFailed:boolean;
+  rdfDiagram:boolean;
+  rdfLayers:any;
   showSaveAsDialog:boolean;
   showExportDialog:boolean;
   showImportDialog:boolean;
-  pickingFromGoogleDrive:boolean;
   pickingFromLocalStorage:boolean;
-  onCancelPicker:any;
-  loadFromGoogleDrive:any;
   canvasHeight:number;
   fireAction:any;
+  startTypingOnNode: () => boolean;
   handleCopy: (ev:ClipboardEvent) => void;
   handlePaste: (ev:ClipboardEvent) => void;
-  handleImportMessage: (ev:MessageEvent<any>) => void;
   onWindowResized: (this: Window, ev: UIEvent) => any
 }
 
 class App extends Component<AppProps> {
   constructor (props:AppProps) {
     super(props)
-    linkToGoogleFontsCss()
     window.addEventListener('keydown', this.fireKeyboardShortcutAction.bind(this))
     window.addEventListener('copy', this.handleCopy.bind(this))
     window.addEventListener('paste', this.handlePaste.bind(this))
-    window.addEventListener('message', this.handleMessage.bind(this))
   }
 
   render() {
     const {
       inspectorVisible,
+      viewModeActive,
       showSaveAsDialog,
       showExportDialog,
       showImportDialog,
-      pickingFromGoogleDrive,
-      pickingFromLocalStorage,
-      onCancelPicker,
-      loadFromGoogleDrive
+      pickingFromLocalStorage
     } = this.props
 
     const saveAsModal = showSaveAsDialog ? (<SaveAsContainer/>) : null
     const exportModal = showExportDialog ? (<ExportContainer/>) : null
     const importModal = showImportDialog ? (<ImportContainer/>) : null
-    const googleDriveModal = pickingFromGoogleDrive ? <GoogleDrivePicker onCancelPicker={onCancelPicker} onFilePicked={loadFromGoogleDrive} /> : null
     const localStorageModal = pickingFromLocalStorage ? <LocalStoragePickerContainer/> : null
 
     const inspector = inspectorVisible ? (
@@ -92,17 +93,29 @@ class App extends Component<AppProps> {
         {saveAsModal}
         {exportModal}
         {importModal}
-        {googleDriveModal}
         {localStorageModal}
-        <GoogleSignInModal/>
         <HelpModal/>
+        <AboutModal/>
+        <NewDiagramModal/>
+        <PasteRefusedModal/>
+        <HiddenContentModal/>
+        <UnsavedChangesModal/>
         <HeaderContainer/>
         <section style={{
           flex: 2,
           display: 'flex',
           flexDirection: 'row'
         }}>
-          <GraphContainer/>
+          <div style={{position: 'relative'}}>
+            <GraphContainer/>
+            <CanvasOverlays
+              saveFailed={this.props.saveFailed}
+              openFailed={this.props.openFailed}
+              viewModeActive={viewModeActive}
+              rdfDiagram={this.props.rdfDiagram}
+              rdfLayers={this.props.rdfLayers}
+            />
+          </div>
           {inspector}
         </section>
         <FooterContainer/>
@@ -111,7 +124,9 @@ class App extends Component<AppProps> {
   }
 
   fireKeyboardShortcutAction(ev:KeyboardEvent) {
-    if (ignoreTarget(ev)) return
+    if (ownsKey(ev) || isTextTarget(ev)) return
+    // The browser then puts the character in the text that is opened
+    if (startsText(ev) && this.props.startTypingOnNode()) return
 
     const handled = this.props.fireAction(ev)
     if (handled) {
@@ -121,18 +136,14 @@ class App extends Component<AppProps> {
   }
 
   handleCopy(ev:ClipboardEvent) {
-    if (ignoreTarget(ev)) return
+    if (isTextTarget(ev)) return
     console.log('copying')
     this.props.handleCopy(ev)
   }
 
   handlePaste(ev:ClipboardEvent) {
-    if (ignoreTarget(ev)) return
+    if (isTextTarget(ev)) return
     this.props.handlePaste(ev)
-  }
-
-  handleMessage(ev:MessageEvent<any>) {
-    this.props.handleImportMessage(ev)
   }
 
   componentDidMount() {
@@ -142,8 +153,12 @@ class App extends Component<AppProps> {
 
 const mapStateToProps = (state:any) => ({
   inspectorVisible: state.applicationLayout.inspectorVisible,
+  viewModeActive: state.viewMode.active,
+  saveFailed: !!state.storage.saveFailed,
+  openFailed: !!state.storage.openFailed,
+  rdfDiagram: isRdf(getPresentGraph(state)),
+  rdfLayers: state.rdfLayers,
   canvasHeight: computeCanvasSize(state.applicationLayout).height,
-  pickingFromGoogleDrive: state.storage.status === 'PICKING_FROM_GOOGLE_DRIVE',
   pickingFromLocalStorage: state.storage.status === 'PICKING_FROM_LOCAL_STORAGE',
   showSaveAsDialog: state.applicationDialogs.showSaveAsDialog,
   showExportDialog: state.applicationDialogs.showExportDialog,
@@ -154,11 +169,9 @@ const mapStateToProps = (state:any) => ({
 const mapDispatchToProps = (dispatch:any) => {
   return {
     onWindowResized: () => dispatch(windowResized(window.innerWidth, window.innerHeight)),
-    onCancelPicker: () => dispatch(pickDiagramCancel()),
-    loadFromGoogleDrive: (fileId:any) => dispatch(getFileFromGoogleDrive(fileId)),
+    startTypingOnNode: () => dispatch(startTypingOnNode()),
     handleCopy: () => dispatch(handleCopy()),
-    handlePaste: (clipboardEvent:any) => dispatch(handlePaste(clipboardEvent)),
-    handleImportMessage: (message:any) => dispatch(handleImportMessage(message))
+    handlePaste: (clipboardEvent:any) => dispatch(pasteOnCanvas(clipboardEvent))
   }
 }
 

@@ -2,6 +2,8 @@ import React, {Component} from 'react';
 import {Form, Icon, TextArea} from "semantic-ui-react";
 import { Base64 } from 'js-base64';
 
+export const jsonText = graph => JSON.stringify(graph, null, 2)
+
 class ExportJsonPanel extends Component {
 
   constructor(props) {
@@ -9,7 +11,7 @@ class ExportJsonPanel extends Component {
   }
 
   render() {
-    const jsonString = JSON.stringify(this.props.graph, null, 2)
+    const jsonString = jsonText(this.props.graph)
     const dataUrl = "data:application/json;base64," + Base64.encode(jsonString)
 
     return (

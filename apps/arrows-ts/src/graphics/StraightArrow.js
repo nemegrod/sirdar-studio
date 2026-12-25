@@ -1,5 +1,5 @@
 import {getDistanceToLine} from "./utils/geometryUtils";
-import arrowHead from "./arrowHead";
+import arrowHead, {strokeShaftAndHead} from "./arrowHead";
 import {Point} from "../model/Point";
 import {normaliseAngle} from "./utils/angles";
 
@@ -30,16 +30,10 @@ export class StraightArrow {
     ctx.beginPath()
     ctx.moveTo(this.startAttach.x, this.startAttach.y)
     ctx.lineTo(this.endShaft.x, this.endShaft.y)
-    ctx.lineWidth = this.dimensions.arrowWidth
-    ctx.strokeStyle = this.dimensions.arrowColor
-    ctx.stroke()
-    if (this.dimensions.hasArrowHead) {
+    strokeShaftAndHead(ctx, this.dimensions, () => {
       ctx.translate(this.endAttach.x, this.endAttach.y)
       ctx.rotate(this.endAttach.vectorFrom(this.startAttach).angle())
-      ctx.fillStyle = this.dimensions.arrowColor
-      arrowHead(ctx, this.dimensions.headHeight, this.dimensions.chinHeight, this.dimensions.headWidth, true, false)
-      ctx.fill()
-    }
+    })
     ctx.restore()
   }
 

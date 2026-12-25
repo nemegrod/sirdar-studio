@@ -2,8 +2,8 @@ import {Point} from "../model/Point";
 import {PropertiesBox} from "./PropertiesBox";
 
 export class PropertiesOutside {
-  constructor(properties, orientation, editing, style, textMeasurement) {
-    this.propertiesBox = new PropertiesBox(properties, editing, style, textMeasurement)
+  constructor(properties, orientation, editing, style, textMeasurement, keyText) {
+    this.propertiesBox = new PropertiesBox(properties, editing, style, textMeasurement, keyText)
     this.width = this.propertiesBox.boxWidth
     this.height = this.propertiesBox.boxHeight
     const horizontalPosition = (() => {

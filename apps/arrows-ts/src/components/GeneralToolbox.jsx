@@ -1,5 +1,6 @@
 import React, { Component } from 'react'
-import {Button, Form} from 'semantic-ui-react'
+import {Form} from 'semantic-ui-react'
+import {EditOnlyButton} from "./EditOnlyButton"
 
 export class GeneralToolbox extends Component {
 
@@ -9,12 +10,13 @@ export class GeneralToolbox extends Component {
 
   render () {
     const toolboxItems = (
-      <Button
+      <EditOnlyButton
+        viewModeActive={this.props.viewModeActive}
         primary
         floated='right'
         size='small'
         icon="circle"
-        content='Add Node'
+        content={this.props.addLabel || 'Add Node'}
         onClick={this.props.onPlusNodeClick}/>
     )
 

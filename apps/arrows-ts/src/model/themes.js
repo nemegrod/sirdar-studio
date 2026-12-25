@@ -190,7 +190,6 @@ export const themes = [
   },
   {
     name: 'Bloom',
-    description: 'Theme based on Neo4j Bloom.',
     graph: {
       "style": {
         "font-family": "Nunito Sans",
@@ -281,7 +280,6 @@ export const themes = [
   },
   {
     name: 'Browser',
-    description: 'Theme based on Neo4j Browser',
     graph: {
       "style": {
         "font-family": "sans-serif",

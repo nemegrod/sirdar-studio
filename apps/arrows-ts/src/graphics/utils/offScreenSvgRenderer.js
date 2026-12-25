@@ -2,9 +2,11 @@ import {ViewTransformation} from "../../state/ViewTransformation";
 import {getVisualGraph} from "../../selectors/index";
 import {Vector} from "../../model/Vector";
 import SvgAdaptor from "./SvgAdaptor";
+import {pictureBounds} from "./BoundingBox";
 import {Base64} from 'js-base64';
-import {assembleGoogleFontFacesCssWithEmbeddedFontData} from "./fontWrangling";
+import {embeddedFontFaces} from "./fontWrangling";
 import {usedCodePoints} from "../../model/Graph";
+import {isRdf} from "../../model/rdf/notation";
 
 export const renderSvgDom = (graph, cachedImages) => {
   const { visualGraph, boundingBox } = createVisualGraphAndBoundingBox(graph, cachedImages)
@@ -33,9 +35,16 @@ export const renderSvgEncapsulated = (graph, cachedImages) => {
     })
 
     const codePoints = usedCodePoints(graph)
+    if (isRdf(graph)) {
+      // Type labels and the "?" of an arrow without a predicate are drawn too
+      const texts = [...graph.nodes.flatMap(node => node.labels), '?']
+      for (const character of texts.join('')) {
+        codePoints.add(character.codePointAt(0))
+      }
+    }
     const fontFamily = graph.style['font-family']
 
-    assembleGoogleFontFacesCssWithEmbeddedFontData(fontFamily, codePoints)
+    embeddedFontFaces(fontFamily, codePoints)
       .then(cssRules => {
         for (const cssText of cssRules) {
           svgAdaptor.appendCssText(cssText)
@@ -61,9 +70,7 @@ const createVisualGraphAndBoundingBox = (graph, cachedImages) => {
     }
   }
   const visualGraph = getVisualGraph(renderState)
-  const boundingBox = visualGraph.boundingBox() || {
-    left: 0, top: 0, right: 100, bottom: 100
-  }
+  const boundingBox = pictureBounds(visualGraph)
 
   return { visualGraph, boundingBox }
 }

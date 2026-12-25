@@ -1,5 +1,6 @@
 import React, {Component} from 'react';
 import {Button, Modal, Form, TextArea, Message} from "semantic-ui-react";
+import TurtleImportResult from "./TurtleImportResult";
 
 class ImportModal extends Component {
 
@@ -7,16 +8,18 @@ class ImportModal extends Component {
     super(props)
     this.state = {
       text: '',
+      fileName: null,
       errorMessage: null
     }
   }
 
   tryImport = () => {
-    const result = this.props.tryImport(this.state.text, this.props.separation)
-    if (result.errorMessage) {
-      this.setState({
-        errorMessage: result.errorMessage
-      })
+    const result = this.props.importText(this.state.text, this.props.separation, this.state.fileName)
+    this.setState({
+      errorMessage: result.errorMessage || null
+    })
+    if (result.refused) {
+      this.textArea.focus()
     }
   }
 
@@ -24,9 +27,33 @@ class ImportModal extends Component {
     const files = this.fileInputRef.files
     if (files.length > 0) {
       const file = files[0]
+      // Lets the same file be chosen again
+      this.fileInputRef.value = ''
+      const refusal = this.props.fileRefusal(file)
+      if (refusal) {
+        this.setState({errorMessage: refusal})
+        this.textArea.focus()
+        return
+      }
       file.text().then(text => {
-        this.setState({text})
+        this.setState({text, fileName: file.name, errorMessage: null})
       })
+    }
+  }
+
+  componentDidUpdate(previousProps) {
+    // Back from the question, to the form
+    if (previousProps.turtleImport && !this.props.turtleImport && this.textArea) {
+      this.textArea.focus()
+    }
+  }
+
+  onClose = () => {
+    // Escape on the question goes back, as its button does
+    if (this.props.turtleImport?.question) {
+      this.props.onDecline()
+    } else {
+      this.props.onCancel()
     }
   }
 
@@ -36,11 +63,43 @@ class ImportModal extends Component {
         size="large"
         centered={false}
         open={true}
-        onClose={this.props.onCancel}
+        onClose={this.onClose}
+        data-own-keys
       >
+        {this.props.turtleImport ? (
+          <TurtleImportResult
+            result={this.props.turtleImport}
+            onConfirm={this.props.onConfirm}
+            onDecline={this.props.onDecline}
+            onDone={this.props.onCancel}
+          />
+        ) : this.renderForm()}
+      </Modal>
+    )
+  }
+
+  renderForm() {
+    return (
+      <>
         <Modal.Header>Import</Modal.Header>
         <Modal.Content scrolling>
           <Message>
+            {this.props.rdf ? (
+              <>
+                <p>
+                  Import arrows JSON with the structure shown in the Export window, or
+                  Turtle or N-Triples from a .ttl or .nt file or as pasted text.
+                </p>
+                <p>
+                  Turtle is added to this diagram: nothing is removed or replaced.
+                  Other text makes one node for each cell, as from a spreadsheet.
+                </p>
+                <p>
+                  Turtle, arrows JSON and other text can also be pasted straight into the app.
+                </p>
+              </>
+            ) : (
+              <>
             <p>
               Import using the same JSON structure as you can see in the Export window.
             </p>
@@ -54,6 +113,8 @@ class ImportModal extends Component {
               you don't need to use this Import window if you already have the data on your
               clipboard.
             </p>
+              </>
+            )}
           </Message>
           <Form>
             <Form.Field>
@@ -71,12 +132,13 @@ class ImportModal extends Component {
               />
             </Form.Field>
             <TextArea
+              ref={(element) => this.textArea = element}
               placeholder='Choose a file, or paste text here...'
               style={{
                 height: 300,
                 fontFamily: 'monospace'
               }}
-              onChange={(event) => this.setState({text: event.target.value})}
+              onChange={(event) => this.setState({text: event.target.value, fileName: null})}
               value={this.state.text}
             />
           </Form>
@@ -99,7 +161,7 @@ class ImportModal extends Component {
             content="Import"
           />
         </Modal.Actions>
-      </Modal>
+      </>
     )
   }
 }

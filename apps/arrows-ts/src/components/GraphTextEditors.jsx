@@ -10,10 +10,14 @@ import {measureTextContext} from "../selectors";
 import {RelationshipType} from "../graphics/RelationshipType";
 import {ComponentStack} from "../graphics/ComponentStack";
 import {Vector} from "../model/Vector";
+import {isRdf} from "../model/rdf/notation";
 
 const EditableComponentTypes = ['CAPTION', 'LABELS', 'TYPE', 'PROPERTIES']
 
-const editableComponentFilter = (component) => EditableComponentTypes.indexOf(component.component.type) !== -1
+const isEditable = (component) => EditableComponentTypes.indexOf(component.component.type) !== -1
+
+// The labels of an individual are its types, which have no editor on the canvas
+const isEditableInRdf = (component) => isEditable(component) && component.component.type !== 'LABELS'
 
 export class GraphTextEditors extends Component {
 
@@ -22,6 +26,11 @@ export class GraphTextEditors extends Component {
   }
 
   entityEditor(entity) {
+    const rdf = isRdf(this.props.visualGraph.graph)
+    // The predicate of an RDF arrow is chosen in a list (LLD 5.06)
+    if (rdf && entity.entityType === 'relationship') return null
+
+    const editableComponentFilter = rdf ? isEditableInRdf : isEditable
     switch (entity.entityType) {
       case 'node':
         const visualNode = this.props.visualGraph.nodes[entity.id]

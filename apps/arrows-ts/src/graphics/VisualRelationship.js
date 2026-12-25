@@ -1,11 +1,12 @@
 import {getStyleSelector} from "../selectors/style";
-import {RelationshipType} from "./RelationshipType";
+import {MissingPredicate, RelationshipType} from "./RelationshipType";
 import {PropertiesOutside} from "./PropertiesOutside";
 import {IconOutside} from "./IconOutside";
 import {Vector} from "../model/Vector";
 import {alignmentForShaftAngle, readableAngle} from "./relationshipTextAlignment";
 import {boundingBoxOfPoints} from "./utils/BoundingBox";
 import {ComponentStack} from "./ComponentStack";
+import {isRdf} from "../model/rdf/notation";
 
 export class VisualRelationship {
   constructor(resolvedRelationship, graph, arrow, editing, measureTextContext, imageCache) {
@@ -24,6 +25,8 @@ export class VisualRelationship {
     const iconImage = style('relationship-icon-image')
     const hasIcon = !!iconImage
     const hasType = !!resolvedRelationship.type
+    // An RDF arrow without a predicate is marked "?"
+    const missingPredicate = !hasType && isRdf(graph)
     const hasProperties = Object.keys(resolvedRelationship.relationship.properties).length > 0
 
     if (hasIcon) {
@@ -32,6 +35,8 @@ export class VisualRelationship {
     if (hasType) {
       this.components.push(this.type = new RelationshipType(
         resolvedRelationship.type, alignment, editing, style, measureTextContext))
+    } else if (missingPredicate) {
+      this.components.push(this.type = new MissingPredicate(alignment, editing, style, measureTextContext))
     }
     if (hasProperties) {
       this.components.push(this.properties = new PropertiesOutside(

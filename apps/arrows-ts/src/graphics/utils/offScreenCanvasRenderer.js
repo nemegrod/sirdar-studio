@@ -2,6 +2,7 @@ import {ViewTransformation} from "../../state/ViewTransformation";
 import {getBackgroundImage, getVisualGraph} from "../../selectors/index";
 import {Vector} from "../../model/Vector";
 import CanvasAdaptor from "./CanvasAdaptor";
+import {pictureBounds} from "./BoundingBox";
 
 export const renderPngAtScaleFactor = (graph, cachedImages, scaleFactor, maxPixels, transparentBackground) => {
   const renderState = {
@@ -14,9 +15,7 @@ export const renderPngAtScaleFactor = (graph, cachedImages, scaleFactor, maxPixe
   const visualGraph = getVisualGraph(renderState)
   const backgroundImage = getBackgroundImage(renderState)
 
-  const boundingBox = visualGraph.boundingBox() || {
-      left: 0, top: 0, right: 100, bottom: 100
-    }
+  const boundingBox = pictureBounds(visualGraph)
 
   const canvas = window.document.createElement('canvas')
   const width = Math.ceil(scaleFactor * boundingBox.width);
@@ -47,27 +46,4 @@ export const renderPngAtScaleFactor = (graph, cachedImages, scaleFactor, maxPixe
     height,
     dataUrl: canvas.toDataURL()
   }
-}
-
-export const renderPngForThumbnail = (graph, cachedImages) => {
-  const renderState = {
-    graph,
-    cachedImages,
-    selection: {
-      entities: []
-    }
-  }
-  const visualGraph = getVisualGraph(renderState)
-  const boundingBox = visualGraph.boundingBox() || {
-    left: 0, top: 0, right: 100, bottom: 100
-  }
-
-  // According to https://developers.google.com/drive/api/v3/file
-  // the recommended width is 1600px and the maximum size is 2 MiB.
-  // We assume that a 1600px square will take less than 2 MiB when encoded as PNG.
-  const targetWidth = 1600
-  const maxPixels = targetWidth * targetWidth
-  const naturalPixels = boundingBox.width * boundingBox.height
-  const scaleFactor = Math.sqrt(maxPixels / naturalPixels)
-  return renderPngAtScaleFactor(graph, cachedImages, scaleFactor, Infinity,false)
 }

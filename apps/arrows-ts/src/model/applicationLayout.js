@@ -10,10 +10,3 @@ export const computeCanvasSize = (applicationLayout) => {
     height: windowSize.height - headerHeight - footerHeight - 2
   }
 }
-
-export const subtractPadding = (canvasSize) => {
-  return {
-    width: canvasSize.width - canvasPadding * 2,
-    height: canvasSize.height - canvasPadding * 2
-  }
-}

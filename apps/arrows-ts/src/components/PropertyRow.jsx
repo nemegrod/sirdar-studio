@@ -1,4 +1,5 @@
 import React, {Component} from 'react'
+import {EditOnlyButton} from "./EditOnlyButton"
 import {Table, Input, Form, Icon, Popup, Button, Label} from 'semantic-ui-react'
 
 export class PropertyRow extends Component {
@@ -33,7 +34,10 @@ export class PropertyRow extends Component {
   render = () => {
     const {
       propertyKey,
+      separator = ':',
+      keysTitle = 'other property keys',
       propertySummary,
+      viewModeActive,
       onMergeOnValues,
       onKeyChange,
       valueFieldValue,
@@ -86,7 +90,7 @@ export class PropertyRow extends Component {
     const keyPopupContent = (
       <Form>
         <Form.Field>
-          <label>other property keys</label>
+          <label>{keysTitle}</label>
           <Table basic='very' compact='very'>
             <Table.Body>
               {propertyKeyButtons}
@@ -127,8 +131,9 @@ export class PropertyRow extends Component {
       <Form>
         {possibleToMergeByValue ? (
           <Form.Field>
-            <Button
+            <EditOnlyButton
               key='mergeOnValues'
+              viewModeActive={viewModeActive}
               onClick={onMergeOnValues}
               basic
               color='black'
@@ -197,7 +202,7 @@ export class PropertyRow extends Component {
               {...(propertySummary.keys.length > 0 ? {} : {open: false})}
               position='bottom right'
               flowing
-            />:
+            />{separator}
           </Form.Field>
         </Table.Cell>
         <Table.Cell width={3}>

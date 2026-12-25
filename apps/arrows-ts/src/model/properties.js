@@ -132,38 +132,8 @@ export const combineStyle = (entities) => {
   return style
 }
 
-export const propertyKeyToDatabaseKey = (propertyKey) => {
-  return propertyKey === '' ? '_EMPTY_KEY' : propertyKey.replace(/_/g, '__')
-}
-
-const databaseKeyToPropertyKey = (databaseKey) => {
-  return databaseKey === '_EMPTY_KEY' ? '' : databaseKey.replace(/__/g, '_')
-}
-
 export const styleKeyToDatabaseKey = (styleKey) => {
   return '_style-' + styleKey;
-}
-
-const databaseKeyToStyleyKey = (databaseKey) => {
-  return databaseKey.replace(/^_style-/, '')
-}
-
-export const propertiesFromDatabaseEntity = (entity) => {
-  return Object.keys(entity.properties).reduce((properties, propertyKey) => {
-    if (!propertyKey.startsWith('_') || propertyKey.startsWith('__')) {
-      properties[databaseKeyToPropertyKey(propertyKey)] = entity.properties[propertyKey]
-    }
-    return properties
-  }, {})
-}
-
-export const styleFromDatabaseEntity = (entity) => {
-  return Object.keys(entity.properties).reduce((style, propertyKey) => {
-    if (propertyKey.startsWith('_style-')) {
-      style[databaseKeyToStyleyKey(propertyKey)] = entity.properties[propertyKey]
-    }
-    return style
-  }, {})
 }
 
 export const renameProperty = (entity, oldPropertyKey, newPropertyKey) => {
@@ -191,13 +161,8 @@ export const setProperty = (entity, key, value) => {
 }
 
 export const setArrowsProperty = (entity, key, value) => {
-  const newEntity = { ...entity }
+  const newEntity = { ...entity, style: { ...entity.style, [key]: value } }
 
-  if (!newEntity.style) {
-    newEntity.style = {}
-  }
-
-  newEntity.style[key] = value
   Object.defineProperty(newEntity, key, {
     get: function () {
       return this.style[key]
@@ -227,8 +192,4 @@ export const removeArrowsProperty = (entity, keyToRemove) => {
     ...entity,
     style
   }
-}
-
-export const indexablePropertyText = (entity) => {
-  return Object.keys(entity.properties).map((key) => `${key} ${entity.properties[key]}`)
 }

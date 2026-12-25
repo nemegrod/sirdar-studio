@@ -3,8 +3,7 @@ import {connect} from "react-redux"
 import {Button, Modal, Header, Divider, Card} from 'semantic-ui-react'
 import {hideHelpDialog} from "../actions/applicationDialogs";
 import {rememberHelpDismissed} from "../actions/localStorage";
-import YouTube from "react-youtube";
-import {DUPLICATE_SELECTION, REDO, SELECT_ALL, UNDO, getKeybindingString} from "../interactions/Keybindings";
+import {DUPLICATE_SELECTION, REDO, SELECT_ALL, UNDO, getKeybindingString, isMac} from "../interactions/Keybindings";
 
 class HelpModal extends Component {
 
@@ -37,26 +36,35 @@ class HelpModal extends Component {
       >
         <Modal.Header>Help</Modal.Header>
         <Modal.Content scrolling>
-          <Header size='small'>New to arrows.app?</Header>
-          <p>Learn about arrows.app by visiting <a href="https://neo4j.com/labs/arrows" target='_blank'>Neo4j Labs</a>,
-            or watching this short video:</p>
-          <YouTube videoId="ZHJ-BrKJ8A4" opts={{
-            height: '360',
-            width: '640',
-          }} />
+          <Header size='small'>Getting started</Header>
+          <ul>
+            <li>Drag from the edge of a node to an empty area to create a connected node.</li>
+            <li>Drag from the edge of a node to another node to connect them.</li>
+            <li>Double-click a node or a relationship to edit its text.</li>
+            <li>Click an empty area, then Add Node in the panel on the right, to add a separate node. In an RDF diagram the button is Add individual or Add class.</li>
+          </ul>
+          <Header size='small'>Move around</Header>
+          <ul>
+            <li>Turn the wheel, or scroll with two fingers, to pan.</li>
+            <li>Hold Ctrl and turn the wheel, or pinch, to zoom.</li>
+            <li>Drag with the right mouse button to pan, from anywhere on the canvas.</li>
+          </ul>
+          <Header size='small'>Select and arrange</Header>
+          <ul>
+            <li>Click a node or a relationship to select it. {isMac ? 'Cmd' : 'Ctrl'}+click adds it to the selection or removes it.</li>
+            <li>Drag across an empty area to select everything inside.</li>
+            <li>Drag a node to move it. All selected nodes move together.</li>
+            <li>Drag the handles around several selected nodes to scale or rotate them.</li>
+          </ul>
+          <Header size='small'>In view mode</Header>
+          <ul>
+            <li>Drag a node to pin it where you drop it. Click its pin to release it.</li>
+          </ul>
           <Divider />
           <Header size='small'>Keyboard shortcuts</Header>
           <Card.Group itemsPerRow={4}>
             {keyBindings}
           </Card.Group>
-          <Header size='small'>Feedback</Header>
-          <p>To share great ideas about improving arrows.app or report problems, please let us know on our <a
-            href='https://feedback.neo4j.com/arrows' target='_blank'>feedback board</a>.</p>
-
-          <Header size='small'>Contribute</Header>
-          <p>Willing to add features or fix problems yourself? Join us at our <a
-            href='https://github.com/neo4j-labs/arrows.app' target='_blank'>GitHub repository</a>.</p>
-
         </Modal.Content>
         <Modal.Actions>
           <Button

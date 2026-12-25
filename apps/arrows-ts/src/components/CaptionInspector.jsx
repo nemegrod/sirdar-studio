@@ -52,13 +52,15 @@ export class CaptionInspector extends Component {
     return (
       <Form.Field key='_caption'>
         <label>Caption</label>
-        <Popup
-          trigger={textBox}
-          content={popupContent}
-          on='click'
-          {...(value || value === undefined ? {} : {open: false})}
-          position='bottom left'
-        />
+        {onConvertCaptionsToLabels && onConvertCaptionsToPropertyValues ? (
+          <Popup
+            trigger={textBox}
+            content={popupContent}
+            on='click'
+            {...(value || value === undefined ? {} : {open: false})}
+            position='bottom left'
+          />
+        ) : textBox}
       </Form.Field>
     )
   }

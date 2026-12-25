@@ -1,5 +1,5 @@
 import {connect} from 'react-redux'
-import {showHelpDialog} from "../actions/applicationDialogs";
+import {showAboutDialog, showHelpDialog} from "../actions/applicationDialogs";
 import Footer from "../components/Footer";
 
 const mapStateToProps = () => {
@@ -11,6 +11,9 @@ const mapDispatchToProps = dispatch => {
   return {
     onHelpClick: () => {
       dispatch(showHelpDialog())
+    },
+    onAboutClick: () => {
+      dispatch(showAboutDialog())
     }
   }
 }

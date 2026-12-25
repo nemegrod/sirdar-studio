@@ -12,5 +12,5 @@ export default function recentStorage(state = getStateFromLocalStorage(), action
 }
 
 const getStateFromLocalStorage = () => {
-  return loadRecentlyAccessedDiagrams() || []
+  return loadRecentlyAccessedDiagrams()
 }

@@ -1,4 +1,6 @@
 import {ActionTypes} from "redux-undo";
+import {firstNodeId} from "../model/Graph";
+import {RDF} from "../model/rdf/notation";
 
 const allEntitiesSelected = (oldEntities, newEntities) => {
   return newEntities.every(newEntity =>
@@ -44,10 +46,13 @@ const toggleEntities = (oldEntities, newEntities, mode) => {
   }
 }
 
-export default function selection(state = {
+// A new RDF diagram starts with its individual selected (FR-037)
+const newRdfDiagram = {
   editing: undefined,
-  entities: []
-}, action) {
+  entities: [{entityType: 'node', id: firstNodeId}]
+}
+
+export default function selection(state = newRdfDiagram, action) {
   switch (action.type) {
     case 'ACTIVATE_EDITING':
       return {
@@ -72,7 +77,15 @@ export default function selection(state = {
         entities
       }
 
+    case 'NEW_LOCAL_STORAGE_DIAGRAM':
+      return action.notation === RDF ? newRdfDiagram : {
+        editing: undefined,
+        entities: []
+      }
+
     case 'CLEAR_SELECTION':
+    case 'GET_FILE_FROM_LOCAL_STORAGE':
+    case 'GETTING_GRAPH_SUCCEEDED':
     case 'DELETE_NODES_AND_RELATIONSHIPS' :
     case ActionTypes.UNDO:
     case ActionTypes.REDO:
@@ -115,7 +128,7 @@ export default function selection(state = {
             entityType: 'node',
             id: nodeId
           })),
-          ...Object.keys(action.relationshipIdMap).map(relId => ({
+          ...Object.keys(action.relationshipIdMap).filter(relId => !action.relationshipIdMap[relId].hidden).map(relId => ({
             entityType: 'relationship',
             id: relId
           }))
@@ -151,6 +164,36 @@ export default function selection(state = {
           }))
         ]
       }
+    case 'IMPORT_TURTLE':
+      return {
+        editing: undefined,
+        entities: [
+          ...action.newNodeIds.map(id => ({
+            entityType: 'node',
+            id
+          })),
+          ...action.newRelationshipIds.map(id => ({
+            entityType: 'relationship',
+            id
+          }))
+        ]
+      }
+    case 'OPEN_QUICK_PICK':
+      return {
+        editing: undefined,
+        entities: action.relationshipIds.map(relationshipId => ({
+          entityType: 'relationship',
+          id: relationshipId
+        }))
+      }
+    case 'SET_LAYERS': {
+      const isHidden = ({entityType, id}) =>
+        (entityType === 'relationship' ? action.hiddenRelationshipIds : action.hiddenNodeIds).includes(id)
+      return {
+        editing: state.editing && isHidden(state.editing) ? undefined : state.editing,
+        entities: state.entities.filter(entity => !isHidden(entity))
+      }
+    }
     default:
       return state
   }

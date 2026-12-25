@@ -35,7 +35,9 @@ export default class PropertyTable extends Component {
   }
 
   render() {
-    const { properties, propertySummary, onMergeOnValues, onSavePropertyKey, onSavePropertyValue, onDeleteProperty } = this.props
+    // Only the panel of an RDF diagram gives these (UX-I3)
+    const { title = 'Properties', columns, duplicateText = 'Duplicate properties found. Please rename the property.', separator, keysTitle } = this.props
+    const { properties, propertySummary, viewModeActive, onMergeOnValues, onSavePropertyKey, onSavePropertyValue, onDeleteProperty } = this.props
     const { properties: localProperties, local, error, lastValidKey, invalidIndex } = this.state
     let propertiesList
 
@@ -76,7 +78,7 @@ export default class PropertyTable extends Component {
           propertiesList.find(prop => prop.key === propertyKey).key = value
           this.setState({
             local: true,
-            error: "Duplicate properties found. Please rename the property.",
+            error: duplicateText,
             properties: propertiesList,
             lastValidKey: propertyKey,
             invalidIndex: index
@@ -93,7 +95,10 @@ export default class PropertyTable extends Component {
         <PropertyRow
           key={'row-' + index}
           propertyKey={prop.key}
+          separator={separator}
+          keysTitle={keysTitle}
           propertySummary={propertySummary}
+          viewModeActive={viewModeActive}
           onMergeOnValues={() => onMergeOnValues(prop.key)}
           onKeyChange={newKey => onPropertyKeyChange(prop.key, newKey, index)}
           onValueChange={newValue => onSavePropertyValue(prop.key, newValue)}
@@ -109,8 +114,19 @@ export default class PropertyTable extends Component {
     })
     return (
       <Form.Field key='propertiesTable'>
-        <label>Properties</label>
+        <label>{title}</label>
         <Table compact collapsing style={{ marginTop: 0 }}>
+          {columns && rows.length > 0 ? (
+            <Table.Header>
+              <Table.Row>
+                {columns.map((column, index) => (
+                  // Property names are aligned to the right in their rows
+                  <Table.HeaderCell key={column} textAlign={index === 0 ? 'right' : undefined}>{column}</Table.HeaderCell>
+                ))}
+                <Table.HeaderCell />
+              </Table.Row>
+            </Table.Header>
+          ) : null}
           <Table.Body>
             {rows}
           </Table.Body>

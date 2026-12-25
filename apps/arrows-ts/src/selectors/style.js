@@ -1,4 +1,3 @@
-import {createSelector} from "reselect";
 import {validate} from "../model/styling";
 
 const graphStyleSelector = graph => graph.style || {}
@@ -11,7 +10,4 @@ const specificOrGeneral = (styleKey, entity, graphStyle) => {
 }
 
 export const getStyleSelector = (entity, styleKey) =>
-  createSelector(
-    graphStyleSelector,
-    graphStyle => validate(styleKey, specificOrGeneral(styleKey, entity, graphStyle))
-  )
+  graph => validate(styleKey, specificOrGeneral(styleKey, entity, graphStyleSelector(graph)))

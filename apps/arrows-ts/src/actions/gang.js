@@ -1,8 +1,8 @@
 import { getCommonCaption } from "../model/gang"
-import { idsMatch, nextAvailableId } from "../model/Id"
+import { nextAvailableId } from "../model/Id"
 import { moveNodes } from "./graph"
 import { clearSelection } from "./selection";
-import { getGraph, getPositionsOfSelectedNodes, getPresentGraph } from "../selectors";
+import { getPresentGraph } from "../selectors";
 import {nodeSelected} from "../model/selection";
 import {Guides} from "../model/guides/guides";
 
@@ -45,11 +45,6 @@ export const createCluster = (nodeId, caption, position, nodeType, initialPositi
   initialPosition: initialClusterPosition
 })
 
-export const loadClusters = clusters => ({
-  type: 'LOAD_CLUSTERS',
-  clusters
-})
-
 export const removeClusterGang = nodeId => (dispatch, getState) => {
   const { gangs, selection } = getState()
   const cluster = gangs.find(gang => gang.id === nodeId)
@@ -75,67 +70,3 @@ export const removeCluster = nodeId => ({
   category: 'GRAPH',
   nodeId
 })
-
-export const mouseMove = ({mouse, dispatch}) => {
-  switch (mouse.dragType) {
-    case 'NODE_RING':
-      if (mouse.node && mouse.node.type === 'cluster') {
-        return true
-      }
-    default:
-      return false
-  }
-  return false
-}
-
-export const mouseUp = ({state, dispatch}) => {
-  const { mouse, gestures } = state
-  const graph = getGraph(state)
-
-  switch (mouse.dragType) {
-    case 'NODE_RING':
-      const dragToCreate = gestures.dragToCreate;
-
-      if (dragToCreate.sourceNodeId) {
-        const sourceNode = graph.nodes.find((node) => idsMatch(node.id, dragToCreate.sourceNodeId))
-        if (sourceNode.type === 'cluster') {
-          dispatch(removeClusterGang(sourceNode.id))
-          return true
-        }
-      }
-      break
-
-    case 'HANDLE':
-      const shouldCombine = positions => {
-        if (positions.length < 2) {
-          return
-        }
-
-        let position = positions[0].position
-        let result = false
-        for (let i = 1; i < positions.length - 1; i++) {
-          if (positions[i].position.x === position.x && positions[i].position.y === position.y) {
-            result = true
-          } else {
-            result = false
-            break
-          }
-        }
-        return result
-      }
-
-      const nodePositions = getPositionsOfSelectedNodes(state)
-
-      if (shouldCombine(nodePositions)) {
-        dispatch(createClusterGang(nodePositions, mouse.initialNodePositions))
-        return true
-      } else {
-        return false
-      }
-      break
-
-    default:
-      break
-  }
-  return false
-}

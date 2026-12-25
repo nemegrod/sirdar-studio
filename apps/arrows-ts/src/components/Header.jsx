@@ -1,12 +1,10 @@
 import React, {PureComponent} from 'react'
-import { Icon, Menu, Button, ButtonGroup } from 'semantic-ui-react'
+import { Icon, Label, Menu, Button, ButtonGroup } from 'semantic-ui-react'
 import { DiagramNameEditor } from "./DiagramNameEditor"
-import arrows_logo from "../images/arrows_logo.svg"
-import GoogleDriveShare from "./GoogleDriveShareWrapper"
+import { editOnlyTitle } from "./EditOnlyButton"
 
 const storageNames = {
-  LOCAL_STORAGE: 'Web Browser storage',
-  GOOGLE_DRIVE: 'Google Drive'
+  LOCAL_STORAGE: 'Web Browser storage'
 }
 
 const storageStatusMessage = (props) => {
@@ -16,13 +14,10 @@ const storageStatusMessage = (props) => {
       READY: `Saved to ${storageName}`,
       GET: `Loading from ${storageName}`,
       GETTING: `Loading from ${storageName}`,
-      POSTING: `Saving to ${storageName}...`,
-      PUT: `Unsaved changes`,
-      PUTTING: `Saving to ${storageName}...`,
-      FAILED: `Failed to save to ${storageName}, see Javascript console for details.`
+      PUTTING: `Saving to ${storageName}...`
     }
     return (
-      <span>{statusMessages[props.storage.status] || ''}</span>
+      <span>{props.storage.saveFailed ? 'Not saved' : statusMessages[props.storage.status] || ''}</span>
     )
   } else {
     return null
@@ -31,12 +26,6 @@ const storageStatusMessage = (props) => {
 
 const storageIcon = (storageMode) => {
   switch (storageMode) {
-    case 'DATABASE':
-      return 'database'
-
-    case 'GOOGLE_DRIVE':
-      return 'google drive'
-
     case 'LOCAL_STORAGE':
       return 'window maximize outline'
 
@@ -45,9 +34,26 @@ const storageIcon = (storageMode) => {
   }
 }
 
+const viewButtonTitle = ({ viewModeActive, anyNodeShown }) => {
+  if (viewModeActive) return 'You are in view mode'
+  return anyNodeShown ? 'View with a live layout' : 'Add or show a node to use view mode'
+}
+
 class Header extends PureComponent {
   constructor(props) {
     super(props)
+  }
+
+  componentDidUpdate(prevProps) {
+    // The "New diagram" dialog was opened from the logo menu
+    // The question about unsaved changes, which can follow it, takes the focus itself
+    if (prevProps.showNewDiagramDialog && !this.props.showNewDiagramDialog && !this.props.showUnsavedChangesDialog) {
+      this.logoMenu.focus()
+    }
+    // The view toolbar had the focus and is gone. After the question about unsaved changes, the focus belongs to the canvas.
+    if (prevProps.viewModeActive && !this.props.viewModeActive && !prevProps.showUnsavedChangesDialog && document.activeElement === document.body) {
+      this.viewButton.focus()
+    }
   }
 
   // shouldComponentUpdate(nextProps, nextState, nextContext) {
@@ -62,17 +68,6 @@ class Header extends PureComponent {
   // }
 
   render() {
-    const openShareDialog = (storage, accessToken, on401) => {
-      new GoogleDriveShare(storage, accessToken, on401).openDialog()
-    }
-
-    const newDiagramOptions = ['GOOGLE_DRIVE', 'LOCAL_STORAGE'].map(mode => (
-      <div key={mode} role="option" className="item" onClick={() => this.props.onNewDiagram(mode)}>
-        <i aria-hidden="true" className={'icon ' + storageIcon(mode)}/>
-        <span>{storageNames[mode]}</span>
-      </div>
-    ))
-
     const recentlyAccessFiles = this.props.recentStorage.slice(1,11).map((entry, i) => (
       <div key={'recentlyAccessFiles' + i} role="option" className="item" onClick={() => this.props.openRecentFile(entry)}
            style={{
@@ -86,28 +81,17 @@ class Header extends PureComponent {
       </div>
     ))
 
-    const browseDiagramOptions = ['GOOGLE_DRIVE', 'LOCAL_STORAGE'].map(mode => (
-      <div key={mode} role="option" className="item" onClick={() => this.props.pickFileToOpen(mode)}>
-        <i aria-hidden="true" className={'icon ' + storageIcon(mode)}/>
-        <span>{storageNames[mode]}</span>
-      </div>
-    ))
+    const viewDisabled = this.props.viewModeActive || !this.props.anyNodeShown
 
     return (
       <Menu attached='top' style={{borderRadius: 0}} borderless>
-        <div role="listbox" aria-expanded="true" className="ui item simple dropdown" tabIndex="0">
+        <div role="listbox" aria-expanded="true" className="ui item simple dropdown" tabIndex="0"
+             ref={elm => this.logoMenu = elm}>
           <i className="icon" style={{height: '1.5em'}}>
-            <img src={arrows_logo} style={{height: '1.5em'}} alt='Arrows.app logo'/>
+            <img src={`${import.meta.env.BASE_URL}sirdar_logo.svg`} style={{height: '1.5em'}} alt='Sirdar Studio logo'/>
           </i>
           <div className="menu transition visible">
-            <div role="option" className="item">
-              <i aria-hidden="true" className="dropdown icon"/>
-              <span className="text">New</span>
-              <div className="menu transition">
-                <div className="header">Store in</div>
-                {newDiagramOptions}
-              </div>
-            </div>
+            <div role="option" className="item" onClick={() => this.props.onNewDiagram()}>New…</div>
             <div role="option" className="item">
               <i aria-hidden="true" className="dropdown icon"/>
               <span className="text">Open</span>
@@ -115,23 +99,20 @@ class Header extends PureComponent {
                 <div className="header">Recently accessed</div>
                 {recentlyAccessFiles}
                 <div className="divider"/>
-                <div className="header">Browse</div>
-                {browseDiagramOptions}
+                <div role="option" className="item" onClick={() => this.props.pickFileToOpen()}>Browse…</div>
               </div>
             </div>
             <div role="option" className="item" onClick={this.props.onSaveAsClick}>Save As…</div>
             <div className="divider"/>
-            <div role="option" className="item" onClick={this.props.onImportClick}>Import</div>
+            {this.props.viewModeActive ? (
+              <div role="option" aria-disabled="true" className="disabled item" title={editOnlyTitle}
+                   style={{pointerEvents: 'auto'}}>Import</div>
+            ) : (
+              <div role="option" className="item" onClick={this.props.onImportClick}>Import</div>
+            )}
             <div className="divider"/>
             <div role="option" className="item" onClick={this.props.onHelpClick}>Help</div>
-            {this.props.googleDrive?.signedIn && this.props.storage.mode === 'GOOGLE_DRIVE' ? (
-              <>
-                <div className="divider"/>
-                <div role="option" className="item" onClick={this.props.onSignOutGoogleDrive}>
-                  Sign out from Google Drive
-                </div>
-              </>
-            ) : null}
+            <div role="option" className="item" onClick={this.props.onAboutClick}>About</div>
           </div>
         </div>
         <DiagramNameEditor
@@ -139,18 +120,39 @@ class Header extends PureComponent {
           setDiagramName={this.props.setDiagramName}
         />
         <Menu.Item>
+          <Label basic size='small' title='Notation of this diagram. It cannot be changed.'>
+            {this.props.notation}
+          </Label>
+        </Menu.Item>
+        <Menu.Item>
           <ButtonGroup>
             <Button
               icon='undo'
-              disabled={this.props.undoRedoDisabled.undo}
+              disabled={!this.props.canUndo}
               onClick={this.props.undo}
             />
             <Button
               icon='redo'
-              disabled={this.props.undoRedoDisabled.redo}
+              disabled={!this.props.canRedo}
               onClick={this.props.redo}
             />
           </ButtonGroup>
+        </Menu.Item>
+        <Menu.Item>
+          <span data-own-keys title={viewButtonTitle(this.props)}>
+            {/* Not the Semantic component, which drops aria-pressed unless it is styled as a toggle */}
+            <button
+              ref={elm => this.viewButton = elm}
+              type='button'
+              className={`ui black basic ${viewDisabled ? 'disabled ' : ''}button`}
+              aria-pressed={this.props.viewModeActive}
+              disabled={viewDisabled}
+              onClick={this.props.onViewClick}
+            >
+              <Icon name='share alternate'/>
+              View
+            </button>
+          </span>
         </Menu.Item>
         <Menu.Item style={{opacity: 0.6}}>
           <Icon name={storageIcon(this.props.storage.mode)}/>
@@ -166,25 +168,6 @@ class Header extends PureComponent {
               content='Download / Export'
             />
           </Menu.Item>
-          {this.props.storage.mode === 'GOOGLE_DRIVE' ?
-            <Menu.Item>
-              <Button
-                disabled={!this.props.googleDrive?.accessToken || !this.props.storage.fileId}
-                onClick={() => openShareDialog(this.props.storage, this.props.googleDrive?.accessToken, this.props.onClearGoogleDriveToken)}
-                icon='users'
-                color='orange'
-                content='Share'
-              />
-            </Menu.Item> :
-            <Menu.Item>
-              <Button
-                onClick={this.props.storeInGoogleDrive}
-                icon='google drive'
-                color='orange'
-                content='Save to Google Drive'
-              />
-            </Menu.Item>
-          }
           <Menu.Item
             title="Open/Close Inspector"
             onClick={this.props.showInspector}>

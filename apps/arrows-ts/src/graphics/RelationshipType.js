@@ -3,6 +3,20 @@ import {Point} from "../model/Point";
 import BoundingBox from "./utils/BoundingBox";
 import {adaptForBackground} from "./backgroundColorAdaption";
 
+const boxPosition = (orientation, width) => {
+  const horizontalPosition = (() => {
+    switch (orientation.horizontal) {
+      case 'start':
+        return 0
+      case 'center':
+        return -width / 2
+      case 'end':
+        return -width
+    }
+  })()
+  return new Point(horizontalPosition, 0)
+}
+
 export class RelationshipType {
   constructor(text, orientation, editing, style, textMeasurement) {
     this.text = text
@@ -19,23 +33,12 @@ export class RelationshipType {
       fontFamily: style('font-family')
     }
     textMeasurement.font = this.font
-    const textWidth = textMeasurement.measureText(text).width
-    this.width = textWidth + (this.padding + this.borderWidth) * 2
+    this.textWidth = textMeasurement.measureText(text).width
+    this.width = this.textWidth + (this.padding + this.borderWidth) * 2
     this.height = this.font.fontSize + (this.padding + this.borderWidth) * 2
-    const horizontalPosition = (() => {
-      switch (orientation.horizontal) {
-        case 'start':
-          return 0
-        case 'center':
-          return -this.width / 2
-        case 'end':
-          return -this.width
-      }
-    })()
-    this.boxPosition = new Point(
-      horizontalPosition,
-      0
-    )
+    this.cornerRadius = this.padding
+    this.textLeft = this.borderWidth + this.padding
+    this.boxPosition = boxPosition(orientation, this.width)
   }
 
   get type() {
@@ -54,16 +57,16 @@ export class RelationshipType {
         this.borderWidth / 2,
         this.width - this.borderWidth,
         this.height - this.borderWidth,
-        this.padding,
+        this.cornerRadius,
         true,
         this.borderWidth > 0
       )
-      if (!this.editing) {
+      if (!this.editing || this.alwaysShowText) {
         ctx.textBaseline = 'middle'
         ctx.textAlign = 'left'
         ctx.font = this.font
         ctx.fillStyle = this.fontColor
-        ctx.fillText(this.text, this.borderWidth + this.padding, this.height / 2)
+        ctx.fillText(this.text, this.textLeft, this.height / 2)
       }
       ctx.restore()
     }
@@ -81,7 +84,7 @@ export class RelationshipType {
         this.borderWidth / 2,
         this.width - this.borderWidth,
         this.height - this.borderWidth,
-        this.padding,
+        this.cornerRadius,
         false,
         true
       )
@@ -100,3 +103,29 @@ export class RelationshipType {
     return this.boundingBox().contains(point) ? 0 : Infinity
   }
 }
+
+// The pill with a dashed border that stands where the predicate would be. Its
+// "?" is not text of the diagram, so it stays while the arrow is being edited.
+export class MissingPredicate extends RelationshipType {
+  constructor(orientation, editing, style, textMeasurement) {
+    super('?', orientation, editing, style, textMeasurement)
+    const styledWidth = this.borderWidth
+    // The default border width of a type is 0, but the pill needs its outline
+    this.borderWidth = Math.max(2, styledWidth)
+    this.borderColor = styledWidth > 0 ? this.borderColor : this.fontColor
+    this.height = this.font.fontSize + (this.padding + this.borderWidth) * 2
+    this.width = Math.max(this.height, this.textWidth + (this.padding + this.borderWidth) * 2)
+    this.cornerRadius = (this.height - this.borderWidth) / 2
+    this.textLeft = (this.width - this.textWidth) / 2
+    this.alwaysShowText = true
+    this.boxPosition = boxPosition(orientation, this.width)
+  }
+
+  draw(ctx) {
+    ctx.save()
+    ctx.setLineDash([3 * this.borderWidth, 2 * this.borderWidth])
+    super.draw(ctx)
+    ctx.restore()
+  }
+}
+

@@ -1,4 +1,4 @@
-import arrowHead from "./arrowHead";
+import arrowHead, {strokeShaftAndHead} from "./arrowHead";
 import {Vector} from "../model/Vector";
 import {SeekAndDestroy} from "./SeekAndDestroy";
 import {normaliseAngle} from "./utils/angles";
@@ -97,17 +97,11 @@ export class RectilinearArrow {
     ctx.save()
     ctx.beginPath()
     this.shaft.draw(ctx)
-    ctx.lineWidth = this.dimensions.arrowWidth
-    ctx.strokeStyle = this.dimensions.arrowColor
-    ctx.stroke()
-    if (this.dimensions.hasArrowHead) {
+    strokeShaftAndHead(ctx, this.dimensions, () => {
       ctx.translate(...this.endShaft.xy)
       ctx.rotate(this.shaft.endDirection)
       ctx.translate(this.dimensions.headHeight - this.dimensions.chinHeight, 0)
-      ctx.fillStyle = this.dimensions.arrowColor
-      arrowHead(ctx, this.dimensions.headHeight, this.dimensions.chinHeight, this.dimensions.headWidth, true, false)
-      ctx.fill()
-    }
+    })
     ctx.restore()
   }
 

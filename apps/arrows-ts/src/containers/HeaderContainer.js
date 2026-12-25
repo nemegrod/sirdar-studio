@@ -2,45 +2,40 @@ import {connect} from 'react-redux'
 import Header from '../components/Header'
 import {toggleInspector} from "../actions/applicationLayout";
 import {renameDiagram} from "../actions/diagramName";
-import {showExportDialog, showHelpDialog, showImportDialog, showSaveAsDialog} from "../actions/applicationDialogs";
+import {showAboutDialog, showExportDialog, showHelpDialog, showImportDialog, showNewDiagramDialog, showSaveAsDialog} from "../actions/applicationDialogs";
 import {
-  newGoogleDriveDiagram,
-  newLocalStorageDiagram,
   openRecentFile,
-  pickDiagram,
-  postCurrentDiagramAsNewFileOnGoogleDrive
+  pickDiagram
 } from "../actions/storage";
-import {ActionCreators as UndoActionCreators} from "redux-undo";
-import {signOut} from "../googleDriveAuth";
-import {clearGoogleDriveToken} from "../actions/googleDrive";
+import {enterViewMode} from "../actions/viewMode";
+import {getPresentGraph, getShownGraph} from "../selectors";
+import {isRdf, LPG, RDF} from "../model/rdf/notation";
+import {redo, undo} from "../actions/history";
+import {getUndoRedoAvailability} from "../selectors/history";
 
 const mapStateToProps = state => {
+  const {canUndo, canRedo} = getUndoRedoAvailability(state)
   return {
     recentStorage: state.recentStorage,
     diagramName: state.diagramName,
-    undoRedoDisabled: {
-      undo: state.graph.past.length < 1,
-      redo: state.graph.future.length < 1
-    },
-    storage: state.storage,
-    googleDrive: state.googleDrive
+    notation: isRdf(getPresentGraph(state)) ? RDF : LPG,
+    showNewDiagramDialog: state.applicationDialogs.showNewDiagramDialog,
+    showUnsavedChangesDialog: state.applicationDialogs.unsavedChanges !== null,
+    canUndo,
+    canRedo,
+    anyNodeShown: getShownGraph(state).nodes.length > 0,
+    viewModeActive: state.viewMode.active,
+    storage: state.storage
   }
 }
 
 const mapDispatchToProps = dispatch => {
   return {
-    onNewDiagram: (mode) => {
-      switch (mode) {
-        case 'GOOGLE_DRIVE':
-          dispatch(newGoogleDriveDiagram())
-          break
-        case 'LOCAL_STORAGE':
-          dispatch(newLocalStorageDiagram())
-          break
-      }
+    onNewDiagram: () => {
+      dispatch(showNewDiagramDialog())
     },
-    pickFileToOpen: (mode) => {
-      dispatch(pickDiagram(mode))
+    pickFileToOpen: () => {
+      dispatch(pickDiagram('LOCAL_STORAGE'))
     },
     openRecentFile: (entry) => {
       dispatch(openRecentFile(entry))
@@ -48,16 +43,14 @@ const mapDispatchToProps = dispatch => {
     setDiagramName: (diagramName) => {
       dispatch(renameDiagram(diagramName))
     },
-    undo: () => dispatch(UndoActionCreators.undo()),
-    redo: () => dispatch(UndoActionCreators.redo()),
+    undo: () => dispatch(undo()),
+    redo: () => dispatch(redo()),
+    onViewClick: () => dispatch(enterViewMode()),
     showInspector: () => {
       dispatch(toggleInspector())
     },
     onExportClick: () => {
       dispatch(showExportDialog())
-    },
-    storeInGoogleDrive: () => {
-      dispatch(postCurrentDiagramAsNewFileOnGoogleDrive())
     },
     onSaveAsClick: () => {
       dispatch(showSaveAsDialog())
@@ -68,11 +61,8 @@ const mapDispatchToProps = dispatch => {
     onHelpClick: () => {
       dispatch(showHelpDialog())
     },
-    onSignOutGoogleDrive: () => {
-      signOut()
-    },
-    onClearGoogleDriveToken: () => {
-      dispatch(clearGoogleDriveToken())
+    onAboutClick: () => {
+      dispatch(showAboutDialog())
     }
   }
 }
