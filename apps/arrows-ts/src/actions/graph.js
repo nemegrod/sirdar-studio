@@ -3,7 +3,8 @@ import {idsMatch, nextAvailableId, nextId} from "../model/Id";
 import {average, Point} from "../model/Point";
 import {Vector} from "../model/Vector";
 import {calculateBoundingBox} from "../graphics/utils/geometryUtils";
-import {getPresentGraph, getVisualGraph} from "../selectors";
+import {getPresentGraph, getShownGraph, getVisualGraph} from "../selectors";
+import {getStyleSelector} from "../selectors/style";
 import {
   nodeSelected,
   selectedNodeIdMap, selectedNodeIds, selectedNodes,
@@ -12,16 +13,58 @@ import {
 import {defaultNodeRadius, defaultRelationshipLength} from "../graphics/constants";
 import BoundingBox from "../graphics/utils/BoundingBox";
 import {translate} from "../model/Node";
+import {canvasPadding, computeCanvasSize} from "../model/applicationLayout";
+import {placeInView} from "../model/placeInView";
 import {lockHandleDragType} from "./mouse";
 import {CircleGuide} from "../model/guides/CircleGuide";
 import {LineGuide} from "../model/guides/LineGuide";
 import {HandleGuide} from "../model/guides/HandleGuide";
 import {Guides} from "../model/guides/guides";
+import {isRdf} from "../model/rdf/notation";
+import {isTypeArrow, ONTOLOGY} from "../model/rdf/layers";
+import {withClassStyles} from "../model/rdf/classStyle";
+import {withImportedContent} from "../model/rdf/importedContent";
+import {hiddenDeletedWith} from "../model/rdf/hidden";
+import {withoutUntouched} from "../model/rdf/nodeNames";
+import {subClassOf} from "../model/rdf/predicates";
+import {openQuickPickAfterGesture} from "./quickPick";
+
+const activeLayer = (state) => isRdf(getPresentGraph(state)) ? {layer: state.rdfLayers.active} : {}
+
+const nodeWithId = (graph, id) => graph.nodes.find(node => idsMatch(node.id, id))
+
+// The same key for both directions of a type arrow; null for any other arrow
+const typeKey = (graph, fromId, toId) => {
+  const from = nodeWithId(graph, fromId)
+  const to = nodeWithId(graph, toId)
+  if (!isRdf(graph) || !from || !to || !isTypeArrow(from, to)) return null
+  return JSON.stringify(from.layer === ONTOLOGY ? [toId, fromId] : [fromId, toId])
+}
+
+const existingTypeKeys = (graph) => new Set(
+  graph.relationships.map(({fromId, toId}) => typeKey(graph, fromId, toId)).filter(key => key)
+)
+
+const positionInView = (state) => {
+  const {viewTransformation, applicationLayout} = state
+  const {width, height} = computeCanvasSize(applicationLayout)
+  const topLeft = viewTransformation.inverse(new Point(canvasPadding, canvasPadding))
+  const bottomRight = viewTransformation.inverse(new Point(width - canvasPadding, height - canvasPadding))
+  const styleOfNewNode = key => getStyleSelector({}, key)(getPresentGraph(state))
+
+  return placeInView({
+    nodes: Object.values(getVisualGraph(state).nodes),
+    radius: styleOfNewNode('radius') + styleOfNewNode('border-width'),
+    area: new BoundingBox(topLeft.x, bottomRight.x, topLeft.y, bottomRight.y)
+  })
+}
 
 export const createNode = () => (dispatch, getState) => {
   let newNodePosition = new Point(0, 0)
   const graph = getPresentGraph(getState())
-  if (graph.nodes.length > 0) {
+  if (getState().viewPlacement.byUser) {
+    newNodePosition = positionInView(getState())
+  } else if (graph.nodes.length > 0) {
     const ranges = ['x', 'y'].map(dimension => {
       const coordinates = graph.nodes.map(node => node.position[dimension])
       const min = Math.min(...coordinates)
@@ -44,7 +87,8 @@ export const createNode = () => (dispatch, getState) => {
     newNodeId: nextAvailableId(getPresentGraph(getState()).nodes),
     newNodePosition,
     caption: '',
-    style: {}
+    style: {},
+    ...activeLayer(getState())
   })
 }
 
@@ -77,12 +121,31 @@ export const createNodesAndRelationships = (sourceNodeIds, targetNodeDisplacemen
     targetNodeIds,
     targetNodePositions,
     caption: '',
-    style: {}
+    style: {},
+    ...activeLayer(getState())
   })
+  // With Ontology active, an arrow that is not a type goes from a class to a new class
+  const newClass = getState().rdfLayers.active === ONTOLOGY
+  dispatch(openQuickPickAfterGesture(newRelationshipIds, sourceNodeIds[0], newClass))
 }
 
-export const connectNodes = (sourceNodeIds, targetNodeIds) => (dispatch, getState) => {
+const addArrows = (type, sourceNodeIds, targetNodeIds, relationshipType) => (dispatch, getState) => {
+  const draggedNodeId = sourceNodeIds[0]
   const graph = getPresentGraph(getState())
+  if (isRdf(graph)) {
+    const typeKeys = existingTypeKeys(graph)
+    const isNew = sourceNodeIds.map((sourceNodeId, i) => {
+      const key = typeKey(graph, sourceNodeId, targetNodeIds[i])
+      if (!key) return true
+      if (typeKeys.has(key)) return false
+      typeKeys.add(key)
+      return true
+    })
+    if (!isNew.includes(true)) return
+    sourceNodeIds = sourceNodeIds.filter((_, i) => isNew[i])
+    targetNodeIds = targetNodeIds.filter((_, i) => isNew[i])
+  }
+
   const newRelationshipIds = []
   let newRelationshipId = nextAvailableId(graph.relationships)
   sourceNodeIds.forEach(() => {
@@ -92,12 +155,58 @@ export const connectNodes = (sourceNodeIds, targetNodeIds) => (dispatch, getStat
 
   dispatch({
     category: 'GRAPH',
-    type: 'CONNECT_NODES',
+    type,
     sourceNodeIds,
     newRelationshipIds,
-    targetNodeIds
+    targetNodeIds,
+    ...(relationshipType && {relationshipType})
   })
+  if (type === 'CONNECT_NODES') {
+    dispatch(openQuickPickAfterGesture(newRelationshipIds, draggedNodeId, false))
+  }
 }
+
+export const connectNodes = (sourceNodeIds, targetNodeIds) =>
+  addArrows('CONNECT_NODES', sourceNodeIds, targetNodeIds)
+
+export const addTypes = (sourceNodeIds, targetNodeIds) =>
+  addArrows('ADD_TYPES', sourceNodeIds, targetNodeIds)
+
+export const addSuperclass = (classId, superclassId) =>
+  addArrows('ADD_TYPES', [classId], [superclassId], subClassOf)
+
+export const removeTypes = (relationshipIdMap) => ({
+  category: 'GRAPH',
+  type: 'REMOVE_TYPES',
+  relationshipIdMap
+})
+
+export const setBaseIri = (baseIri) => ({
+  category: 'GRAPH',
+  type: 'SET_BASE_IRI',
+  baseIri
+})
+
+export const setPrefix = (oldPrefix, prefix, namespace) => ({
+  category: 'GRAPH',
+  type: 'SET_PREFIX',
+  oldPrefix,
+  prefix,
+  namespace
+})
+
+export const removePrefix = (prefix) => ({
+  category: 'GRAPH',
+  type: 'REMOVE_PREFIX',
+  prefix
+})
+
+export const setObjectProperty = (name, settings) => ({
+  category: 'GRAPH',
+  type: 'SET_OBJECT_PROPERTY',
+  name,
+  settings
+})
 
 export const tryMoveHandle = ({dragType, corner, initialNodePositions, initialMousePosition, newMousePosition}) => {
   function applyScale(vector, viewTransformation, dispatch, mouse) {
@@ -338,11 +447,34 @@ export const moveNodesEndDrag = (nodePositions) => {
   }
 }
 
-export const setNodeCaption = (selection, caption) => ({
+// Only an RDF diagram has a language
+export const setNodeCaption = (selection, caption, language) => ({
   category: 'GRAPH',
   type: 'SET_NODE_CAPTION',
   selection,
-  caption
+  caption,
+  ...(language !== undefined && {language})
+})
+
+export const removeFirstLabel = (nodeId) => ({
+  category: 'GRAPH',
+  type: 'REMOVE_FIRST_LABEL',
+  nodeId
+})
+
+// The IRI and the language of a node in an RDF diagram (LLD 5.13)
+export const setNodeIri = (nodeId, iri) => ({
+  category: 'GRAPH',
+  type: 'SET_NODE_IRI',
+  nodeId,
+  iri
+})
+
+export const setLabelLanguage = (nodeId, language) => ({
+  category: 'GRAPH',
+  type: 'SET_LABEL_LANGUAGE',
+  nodeId,
+  language
 })
 
 export const addLabel = (selection, label) => ({
@@ -379,13 +511,14 @@ export const mergeOnPropertyValues = (selection, propertyKey) => {
     const graph = getPresentGraph(state)
     const mergeSpecs = selectedNodes(graph, selection).reduce((result, node) => {
       const propertyValue = node.properties[propertyKey]
-      let spec = result.find(spec => spec.propertyValue === propertyValue)
+      let spec = result.find(spec => spec.propertyValue === propertyValue && spec.layer === node.layer)
       if (spec) {
         spec.purgedNodeIds.push(node.id)
         spec.positions.push(node.position)
       } else {
         spec = {
           propertyValue,
+          layer: node.layer,
           survivingNodeId: node.id,
           purgedNodeIds: [],
           positions: [node.position]
@@ -410,7 +543,7 @@ export const mergeNodes = (selection) => {
     const state = getState()
     const graph = getPresentGraph(state)
     const nodes = selectedNodes(graph, selection)
-    if (nodes.length < 1) {
+    if (nodes.length < 1 || nodes.some(node => node.layer !== nodes[0].layer)) {
       return
     }
     const spec = {
@@ -505,9 +638,20 @@ export const deleteNodesAndRelationships = (nodeIdMap, relationshipIdMap) => ({
   relationshipIdMap
 })
 
+// The hidden content of one node, or of the whole diagram for null
+export const removeHiddenContent = (nodeId) => ({
+  category: 'GRAPH',
+  type: 'REMOVE_HIDDEN_CONTENT',
+  nodeId
+})
+
 export const deleteSelection = () => {
   return function (dispatch, getState) {
     const selection = getState().selection
+    // Otherwise a key press with nothing selected would be a change: an empty
+    // undo step, and the end of the message about the latest deletion
+    if (selection.entities.length === 0) return
+
     const relationships = getPresentGraph(getState()).relationships
 
     const nodeIdMap = selectedNodeIdMap(selection)
@@ -519,7 +663,16 @@ export const deleteSelection = () => {
       }
     })
 
-    dispatch(deleteNodesAndRelationships(nodeIdMap, relationshipIdMap))
+    const graph = getPresentGraph(getState())
+    // What the message about the deletion states
+    const deletedHiddenStatements = isRdf(graph)
+      ? hiddenDeletedWith(graph, Object.keys(nodeIdMap)).length
+      : 0
+
+    dispatch({
+      ...deleteNodesAndRelationships(nodeIdMap, relationshipIdMap),
+      ...(deletedHiddenStatements > 0 && {deletedHiddenStatements})
+    })
   }
 }
 
@@ -569,7 +722,9 @@ export const duplicateSelection = () => {
     const relationshipsToBeDuplicated = {}
 
     if (nodesToDuplicate.length > 0) {
-      const offset = duplicateNodeOffset(graph, nodesToDuplicate, actionMemos)
+      // The offset is worked out from the nodes as they are drawn
+      const styledGraph = withClassStyles(graph)
+      const offset = duplicateNodeOffset(styledGraph, selectedNodes(styledGraph, selection), actionMemos)
 
       let newNodeId = nextAvailableId(graph.nodes)
       nodesToDuplicate.forEach((oldNode) => {
@@ -594,18 +749,27 @@ export const duplicateSelection = () => {
 
     const previousNodeMap = inverseNodeMap(actionMemos)
 
+    const shownRelationships = getShownGraph(state).relationships
     const relationshipIdMap = {}
     let newRelationshipId = nextAvailableId(graph.relationships)
     Object.keys(relationshipsToBeDuplicated).forEach((relationshipId) => {
       const oldRelationship = graph.relationships.find(r => idsMatch(relationshipId, r.id))
+      const {fromId, toId} = oldRelationship
+      const isType = typeKey(graph, fromId, toId) !== null
+      // A copied type stays with the same class, and a type is never doubled
+      if (isType && !oldNodeToNewNodeMap[fromId] && !oldNodeToNewNodeMap[toId]) return
+      const newEnd = nodeId => oldNodeToNewNodeMap[nodeId] || (!isType && previousNodeMap[nodeId]) || nodeId
       relationshipIdMap[newRelationshipId] = {
         oldRelationshipId: relationshipId,
         relationshipType: oldRelationship.type,
-        fromId: oldNodeToNewNodeMap[oldRelationship.fromId] || previousNodeMap[oldRelationship.fromId] || oldRelationship.fromId,
-        toId: oldNodeToNewNodeMap[oldRelationship.toId] || previousNodeMap[oldRelationship.toId] || oldRelationship.toId
+        fromId: newEnd(fromId),
+        toId: newEnd(toId),
+        ...(!shownRelationships.includes(oldRelationship) && {hidden: true})
       }
       newRelationshipId = nextId(newRelationshipId)
     })
+
+    if (isRdf(graph) && Object.keys(nodeIdMap).length === 0 && Object.keys(relationshipIdMap).length === 0) return
 
     dispatch(duplicateNodesAndRelationships(nodeIdMap, relationshipIdMap))
   }
@@ -641,9 +805,10 @@ export const inlineRelationships = selection => {
 export const importNodesAndRelationships = (importedGraph) => {
   return function (dispatch, getState) {
     const state = getState()
-    const graph = getPresentGraph(state)
-    const visualGraph = getVisualGraph(state)
-    const boundingBox = visualGraph.boundingBox() || new BoundingBox(0,0,0,0)
+    const openGraph = getPresentGraph(state)
+    const graph = isRdf(openGraph) ? withoutUntouched(openGraph) : openGraph
+    const replacesNode = graph !== openGraph
+    const boundingBox = (!replacesNode && getVisualGraph(state).boundingBox()) || new BoundingBox(0,0,0,0)
     const vector = new Vector(
       boundingBox.right + graph.style.radius * 1.5,
       boundingBox.top + graph.style.radius
@@ -681,6 +846,13 @@ export const importNodesAndRelationships = (importedGraph) => {
       type: 'IMPORT_NODES_AND_RELATIONSHIPS',
       nodes: newNodes,
       relationships: newRelationships,
+      ...(replacesNode && {replacedNodeId: openGraph.nodes[0].id}),
+      rdf: importedGraph.rdf && withImportedContent(
+        graph,
+        {nodes: newNodes, relationships: newRelationships, rdf: importedGraph.importedRdf},
+        importedGraph.rdf,
+        new Map(importedGraph.nodes.map(({id}) => [id, nodeIdMap[id]]))
+      )
     })
   }
 }

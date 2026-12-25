@@ -1,17 +1,53 @@
-import { getPresentGraph } from "../selectors"
+import { getGraph, getPresentGraph, getShownGraph } from "../selectors"
 import {nodeSelected, selectedNodeIds} from "../model/selection";
+import {isRdf} from "../model/rdf/notation";
+import {resolveArrows} from "../model/rdf/predicates";
+import {openQuickPick} from "./quickPick";
 
-export const activateEditing = (entity) => ({
+const activateEditing = (entity) => ({
   type: 'ACTIVATE_EDITING',
   editing: entity
 })
+
+// The only way to start editing on the canvas. An arrow in an RDF diagram never
+// gets a text editor, but the quick-pick, or nothing if it is a type (LLD 5.06).
+export const activateEditingOf = (item) => {
+  return function (dispatch, getState) {
+    const {quickPick} = getState()
+    const graph = getPresentGraph(getState())
+    if (item.entityType !== 'relationship' || !isRdf(graph)) {
+      dispatch(activateEditing(item))
+      return
+    }
+    // An open quick-pick keeps its arrows and its preselected choice
+    if (quickPick) return
+
+    const arrow = resolveArrows(graph).find(({id}) => id === item.id)
+    if (arrow && arrow.kind !== 'type') {
+      dispatch(openQuickPick([item.id], false))
+    }
+  }
+}
 
 export const tryActivateEditing = () => {
   return function (dispatch, getState) {
     const selection = getState().selection
     if (selection.editing === undefined && selection.entities.length > 0) {
-      dispatch(activateEditing(selection.entities[selection.entities.length - 1]))
+      dispatch(activateEditingOf(selection.entities[selection.entities.length - 1]))
     }
+  }
+}
+
+// Opens the text of the last selected node in an RDF diagram, so that the character that is
+// being typed lands there (LLD 5.08). False if there is no such node.
+export const startTypingOnNode = () => {
+  return function (dispatch, getState) {
+    const {entities} = getState().selection
+    const item = entities[entities.length - 1]
+    if (item?.entityType !== 'node' || !isRdf(getPresentGraph(getState()))) return false
+
+    dispatch(tryActivateEditing())
+    return true
   }
 }
 
@@ -30,7 +66,7 @@ export const toggleSelection = (entities, mode) => ({
 
 export const selectAll = () => {
   return function (dispatch, getState) {
-    const graph = getPresentGraph(getState())
+    const graph = getShownGraph(getState())
     dispatch(toggleSelection([
       ...graph.nodes.map(node => ({id: node.id, entityType: 'node'})),
       ...graph.relationships.map(relationship => ({id: relationship.id, entityType: 'relationship'}))
@@ -45,7 +81,7 @@ export const clearSelection = () => ({
 export const jumpToNextNode = (direction, extraKeys) => {
   return function (dispatch, getState) {
     const state = getState()
-    const graph = getPresentGraph(state)
+    const graph = getGraph(state)
 
     const currentSelection = getState().selection
     const nodeIds = selectedNodeIds(currentSelection)

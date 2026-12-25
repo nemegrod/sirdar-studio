@@ -1,7 +1,7 @@
 import {Point} from "../model/Point";
 import {Vector} from "../model/Vector";
 import {getDistanceToLine} from "./utils/geometryUtils";
-import arrowHead from "./arrowHead";
+import arrowHead, {strokeShaftAndHead} from "./arrowHead";
 
 export class ParallelArrow {
   constructor(startCentre, endCentre, startRadius, endRadius, startDeflection, endDeflection, displacement, arcRadius, dimensions) {
@@ -49,17 +49,11 @@ export class ParallelArrow {
     ctx.rotate(this.angle)
     ctx.beginPath()
     this.path(ctx)
-    ctx.lineWidth = this.dimensions.arrowWidth
-    ctx.strokeStyle = this.dimensions.arrowColor
-    ctx.stroke()
-    if (this.dimensions.hasArrowHead) {
+    strokeShaftAndHead(ctx, this.dimensions, () => {
       ctx.translate(this.centreDistance, 0)
       ctx.rotate(-this.endDeflection)
       ctx.translate(-this.endRadius, 0)
-      ctx.fillStyle = this.dimensions.arrowColor
-      arrowHead(ctx, this.dimensions.headHeight, this.dimensions.chinHeight, this.dimensions.headWidth, true, false)
-      ctx.fill()
-    }
+    })
     ctx.restore()
   }
 

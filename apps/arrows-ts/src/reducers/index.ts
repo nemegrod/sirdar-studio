@@ -8,13 +8,16 @@ import mouse from "./mouse";
 import guides from "./guides";
 import applicationLayout from "./applicationLayout";
 import viewTransformation from "./viewTransformation";
+import viewPlacement from "./viewPlacement";
 import gestures from "./gestures";
 import actionMemos from "./actionMemos";
 import applicationDialogs from "./applicationDialogs";
 import gangs from './gangs'
-import features from './features'
-import googleDrive from "./googleDrive"
 import cachedImages from "./cachedImages";
+import viewMode from "./viewMode";
+import rdfLayers from "./rdfLayers";
+import quickPick from "./quickPick";
+import hiddenContentNotice from "./hiddenContentNotice";
 
 const arrowsApp = combineReducers({
   recentStorage,
@@ -27,12 +30,15 @@ const arrowsApp = combineReducers({
   guides,
   applicationLayout,
   viewTransformation,
+  viewPlacement,
   actionMemos,
   applicationDialogs,
   gangs,
-  features,
-  googleDrive,
-  cachedImages
+  cachedImages,
+  viewMode,
+  rdfLayers,
+  quickPick,
+  hiddenContentNotice
 })
 
 export default arrowsApp

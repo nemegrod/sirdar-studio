@@ -156,7 +156,8 @@ export default class SvgAdaptor {
       ry: r,
       ...this.filteredAttributes([
         'fill',
-        'stroke'
+        'stroke',
+        'stroke-dasharray'
       ])
     });
     this.pushChild(rect)
@@ -215,7 +216,8 @@ export default class SvgAdaptor {
       fill: 'none',
       ...this.filteredAttributes([
         'stroke',
-        'stroke-width'
+        'stroke-width',
+        'stroke-dasharray'
       ])
     }))
   }
@@ -240,7 +242,8 @@ export default class SvgAdaptor {
         ...this.filteredAttributes([
           'fill',
           'stroke',
-          'stroke-width'
+          'stroke-width',
+          'stroke-dasharray'
         ])
       }))
     }
@@ -275,7 +278,7 @@ export default class SvgAdaptor {
   }
 
   setLineDash(dash) {
-    // this.ctx.setLineDash(dash)
+    this.current().attributes['stroke-dasharray'] = dash.length > 0 ? dash.join(' ') : 'none'
   }
 
   appendCssText(cssText) {

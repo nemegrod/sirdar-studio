@@ -139,4 +139,21 @@ export const ignoreTarget = (ev:Event) => {
   return tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT'
 }
 
+const inOwnKeys = (ev:Event) =>
+  ev.target instanceof Element && ev.target.closest('[data-own-keys]') !== null
+
+const togglesAndRanges = ['range', 'checkbox', 'radio']
+
+/** The target handles its keys itself, unless Ctrl or Cmd is held */
+export const ownsKey = (ev:KeyboardEvent) =>
+  inOwnKeys(ev) && !ev.ctrlKey && !ev.metaKey
+
+/** Like ignoreTarget, except that new controls without text do not count as text fields */
+export const isTextTarget = (ev:Event) =>
+  ignoreTarget(ev) && !(inOwnKeys(ev) && togglesAndRanges.includes((ev.target as HTMLInputElement).type))
+
+/** The key types a character that starts a text on the canvas (LLD 5.08) */
+export const startsText = ({ key, ctrlKey, metaKey, altKey }:KeyboardEvent) =>
+  key.length === 1 && key !== ' ' && !ctrlKey && !metaKey && !altKey
+
 export default withProps(hocProps)

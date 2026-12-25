@@ -1,4 +1,4 @@
-export const googleFonts = [
+export const selectableFonts = [
   {
     fontFamily: 'Nunito Sans',
   },

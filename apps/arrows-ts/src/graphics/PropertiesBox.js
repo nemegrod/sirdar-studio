@@ -5,7 +5,7 @@ import {selectionBorder, selectionHandle} from "../model/colors";
 import {adaptForBackground} from "./backgroundColorAdaption";
 
 export class PropertiesBox {
-  constructor(properties, editing, style, textMeasurement) {
+  constructor(properties, editing, style, textMeasurement, keyText = key => key) {
     this.editing = editing
     this.font = {
       fontWeight: style('property-font-weight'),
@@ -19,6 +19,8 @@ export class PropertiesBox {
     this.alignment = style('property-alignment')
     this.properties = Object.keys(properties).map(key => ({
       key,
+      // What is measured and drawn; the editors keep the stored key
+      text: editing ? key : keyText(key),
       value: properties[key]
     }))
     this.spaceWidth = textMeasurement.measureText(' ').width
@@ -32,13 +34,13 @@ export class PropertiesBox {
 
     switch (this.editing ? 'colon' : this.alignment) {
       case 'colon':
-        this.keysWidth = maxWidth(property => property.key) + this.spaceWidth
+        this.keysWidth = maxWidth(property => property.text) + this.spaceWidth
         this.valuesWidth = maxWidth(property => property.value) + this.spaceWidth
         this.boxWidth = this.keysWidth + this.colonWidth + this.spaceWidth + this.valuesWidth
         break
 
       case 'center':
-        this.boxWidth = maxWidth(property => property.key + ': ' + property.value)
+        this.boxWidth = maxWidth(property => property.text + ': ' + property.value)
         break
     }
     this.boxHeight = this.lineHeight * this.properties.length
@@ -62,12 +64,12 @@ export class PropertiesBox {
       } else {
         switch (this.alignment) {
           case 'colon':
-            drawTextLine(ctx, property.key + ':', new Point(this.keysWidth + this.colonWidth, yPosition), 'end')
+            drawTextLine(ctx, property.text + ':', new Point(this.keysWidth + this.colonWidth, yPosition), 'end')
             drawTextLine(ctx, property.value, new Point(this.keysWidth + this.colonWidth + this.spaceWidth, yPosition), 'start')
             break
 
           case 'center':
-            drawTextLine(ctx, property.key + ': ' + property.value, new Point(this.boxWidth / 2, yPosition), 'center')
+            drawTextLine(ctx, property.text + ': ' + property.value, new Point(this.boxWidth / 2, yPosition), 'center')
             break
         }
       }

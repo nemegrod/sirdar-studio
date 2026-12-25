@@ -54,7 +54,7 @@ class GraphDisplay extends Component {
   }
 
   registerOptionalActions (props) {
-    const supportsUndo = ['GOOGLE_DRIVE', 'LOCAL_STORAGE'].includes(props.storage.mode)
+    const supportsUndo = props.storage.mode === 'LOCAL_STORAGE'
 
     props.registerAction(
       UNDO,
@@ -73,7 +73,9 @@ class GraphDisplay extends Component {
   }
 
   componentDidMount() {
-    this.touchHandler = new MouseHandler(this.canvas)
+    // React's strict mode mounts twice in development, and two handlers would
+    // do everything twice
+    this.touchHandler = this.touchHandler || new MouseHandler(this.canvas)
     this.fitCanvasSize(this.canvas, this.props.canvasSize.width, this.props.canvasSize.height)
     this.drawVisuals()
   }
@@ -88,10 +90,11 @@ class GraphDisplay extends Component {
       <div style={{
         transform: 'translate(0, 0)'
       }}>
-        <canvas style={{
+        <canvas data-scale={this.props.viewTransformation.scale} style={{
           display: 'block',
+          cursor: this.props.pinHovered ? 'pointer' : undefined,
           backgroundColor: this.props.visualGraph.style['background-color']
-        }} ref={(elm) => this.canvas = elm}/>
+        }} title={this.props.pinHovered ? 'Unpin' : undefined} ref={(elm) => this.canvas = elm}/>
         <GraphTextContainer/>
       </div>
     )
@@ -130,9 +133,9 @@ class GraphDisplay extends Component {
   }
 
   drawVisuals() {
-    const { visualGraph, backgroundImage, selection, gestures, guides, handles, toolboxes, viewTransformation, canvasSize } = this.props
+    const { visualGraph, backgroundImage, selection, gestures, guides, handles, pinMarkers, toolboxes, viewTransformation, canvasSize } = this.props
     renderVisuals({
-      visuals: { visualGraph, backgroundImage, selection, gestures, guides, handles, toolboxes },
+      visuals: { visualGraph, backgroundImage, selection, gestures, guides, handles, pinMarkers, toolboxes },
       canvas: this.canvas,
       displayOptions: { canvasSize, viewTransformation }
     })

@@ -1,26 +1,29 @@
 /// <reference types="vitest" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import viteTsConfigPaths from 'vite-tsconfig-paths';
-import { resolve } from 'node:path';
+
+// The stylesheet of semantic-ui-css imports Lato from Google. The app has its own copy (LLD 5.14).
+const withoutGoogleFonts = (): Plugin => ({
+  name: 'without-google-fonts',
+  enforce: 'pre',
+  transform(code, id) {
+    if (!/semantic-ui-css\/.*\.css/.test(id)) return null;
+    const ownFonts = code.replace(
+      /@import url\(https:\/\/fonts\.googleapis\.com[^)]*\);/,
+      ''
+    );
+    if (ownFonts === code || ownFonts.includes('fonts.googleapis.com')) {
+      this.error(
+        `The import of Lato from Google could not be removed from ${id}. ` +
+          'Change withoutGoogleFonts in vite.config.ts, or the app contacts Google.'
+      );
+    }
+    return ownFonts;
+  },
+});
 
 export default defineConfig({
   cacheDir: '../../node_modules/.vite/arrows-ts',
-
-  // BUILD_EMBED=1: second entry for the VS Code webview. Relative base lets
-  // assets resolve through asWebviewUri (no public root in a webview).
-  base: process.env.BUILD_EMBED === '1' ? './' : '/',
-  build: {
-    rollupOptions: {
-      input: process.env.BUILD_EMBED === '1'
-        ? {
-            main: resolve(__dirname, 'index.html'),
-            embed: resolve(__dirname, 'embed.html'),
-          }
-        : { main: resolve(__dirname, 'index.html') },
-    },
-    modulePreload: process.env.BUILD_EMBED === '1' ? false : true,
-  },
 
   server: {
     port: 4200,
@@ -33,21 +36,7 @@ export default defineConfig({
     host: 'localhost',
   },
 
-  plugins: [
-    react(),
-    viteTsConfigPaths({
-      root: '../../',
-    }),
-  ],
-
-  // Uncomment this if you are using workers.
-  // worker: {
-  //  plugins: [
-  //    viteTsConfigPaths({
-  //      root: '../../',
-  //    }),
-  //  ],
-  // },
+  plugins: [react(), withoutGoogleFonts()],
 
   test: {
     globals: true,

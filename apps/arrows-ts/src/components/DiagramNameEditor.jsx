@@ -55,7 +55,7 @@ export class DiagramNameEditor extends Component {
     return (
       <React.Fragment>
         <Menu.Item onClick={this.onClick}>
-          <DocumentTitle title={this.props.diagramName + ' - Arrows'}>
+          <DocumentTitle title={this.props.diagramName + ' - Sirdar Studio'}>
             <span style={{fontWeight: 'bold'}}>{this.props.diagramName}</span>
           </DocumentTitle>
         </Menu.Item>

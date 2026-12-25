@@ -19,7 +19,7 @@ const layerManager = (() => {
 })()
 
 export const renderVisuals = ({visuals, canvas, displayOptions}) => {
-  const { visualGraph, backgroundImage, gestures, guides, handles } = visuals
+  const { visualGraph, backgroundImage, gestures, guides, handles, pinMarkers } = visuals
 
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, displayOptions.canvasSize.width, displayOptions.canvasSize.height);
@@ -36,6 +36,10 @@ export const renderVisuals = ({visuals, canvas, displayOptions}) => {
   layerManager.register('HANDLES', handles.draw.bind(handles))
 
   layerManager.register('GUIDES SNAP LINES', visualGuides.draw.bind(visualGuides))
+
+  if (pinMarkers) {
+    layerManager.register('PIN MARKERS', pinMarkers.draw.bind(pinMarkers))
+  }
 
   layerManager.renderAll(new CanvasAdaptor(ctx), displayOptions)
 }

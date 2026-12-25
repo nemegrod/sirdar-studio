@@ -1,10 +1,29 @@
-import {indexablePropertyText} from "./properties";
 import {completeWithDefaults} from "./styling";
 import {otherNodeId} from "./Relationship";
 import {nextAvailableId} from "./Id";
 import {Point} from "./Point";
+import {LPG, RDF} from "./rdf/notation";
+import {ASSETS} from "./rdf/layers";
 
-export const emptyGraph = () => {
+export const defaultBaseIri = 'http://example.org/'
+
+export const emptyGraph = (notation = LPG) => {
+  if (notation === RDF) {
+    return {
+      notation: RDF,
+      rdf: {
+        baseIri: defaultBaseIri,
+        prefixes: [],
+        objectProperties: [],
+        followsClassStyle: true,
+        nodeLabels: true
+      },
+      nodes: [],
+      relationships: [],
+      style: completeWithDefaults({})
+    }
+  }
+
   return {
     nodes: [{
       id: nextAvailableId([]),
@@ -19,26 +38,31 @@ export const emptyGraph = () => {
   }
 }
 
+export const firstNodeId = nextAvailableId([])
+
+// What a new diagram starts with: one blank node, which in RDF is an individual (FR-037)
+export const newGraph = (notation) => {
+  const graph = emptyGraph(notation)
+  if (notation !== RDF) return graph
+
+  return {
+    ...graph,
+    nodes: [{
+      id: firstNodeId,
+      position: new Point(0, 0),
+      caption: '',
+      style: {},
+      labels: [],
+      properties: {},
+      layer: ASSETS
+    }]
+  }
+}
+
 export const getNodeIdMap = graph => graph.nodes.reduce((nodeIdMap, node) => {
   nodeIdMap[node.id] = node
   return nodeIdMap
 }, {})
-
-export const indexableText = (graph) => {
-  const lines = []
-  graph.nodes.forEach(node => {
-    lines.push(node.caption)
-    lines.push(...indexablePropertyText(node))
-  })
-  graph.relationships.forEach(relationship => {
-    lines.push(relationship.type)
-    lines.push(...indexablePropertyText(relationship))
-  })
-
-  const text = lines.join('\n')
-  // size limit is 128K according to https://developers.google.com/drive/api/v3/file
-  return text.substr(0, 128000)
-}
 
 const addUsedCodePoints = (set, string) => {
   for (const char of string) {
@@ -89,6 +113,9 @@ const nodesDifferInMoreThanPositions = (nodes1, nodes2) => {
     return (
       node1.id !== node2.id ||
       node1.caption !== node2.caption ||
+      node1.iri !== node2.iri ||
+      node1.language !== node2.language ||
+      node1.nameOnly !== node2.nameOnly ||
       node1.style !== node2.style ||
       node1.labels !== node2.labels ||
       node1.properties !== node2.properties

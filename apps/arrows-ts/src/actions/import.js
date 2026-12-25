@@ -1,33 +1,53 @@
 import {importNodesAndRelationships, setArrowsProperty, setGraphStyle} from "./graph";
+import {setLayerShown} from "./rdfLayers";
+import {checkImport, ImportRefusal, isRdf, refusalText} from "../model/rdf/notation";
 import {Point} from "../model/Point";
 import {getPresentGraph} from "../selectors";
-import {constructGraphFromFile} from "../storage/googleDriveStorage";
+import {constructGraphFromFile} from "../storage/constructGraphFromFile";
 import {translate} from "../model/Node";
 import {Vector} from "../model/Vector";
-import {hideImportDialog} from "./applicationDialogs";
+import {hideImportDialog, showPasteRefusedDialog} from "./applicationDialogs";
 import {shrinkImageUrl} from "../graphics/utils/resizeImage";
 import {Base64} from "js-base64";
 
-export const tryImport = (dispatch) => {
-  return function (text, separation) {
-    let importedGraph
+// Throws ImportRefusal before anything is dispatched
+const importGraph = ({plainText, ...imported}) => (dispatch, getState) => {
+  const state = getState()
+  const present = getPresentGraph(state)
 
+  let graph = imported
+  if (!plainText) {
+    // The node ids in the file's own part change with its nodes
+    graph = {...imported, ...checkImport(present, imported), importedRdf: imported.rdf}
+  } else if (isRdf(present)) {
+    const layer = state.rdfLayers.active
+    graph = {...imported, nodes: imported.nodes.map(node => ({...node, layer}))}
+  }
+
+  if (isRdf(present)) {
+    new Set(graph.nodes.map(node => node.layer))
+      .forEach(layer => dispatch(setLayerShown(layer, true)))
+  }
+  dispatch(importNodesAndRelationships(graph))
+}
+
+export const tryImport = (text, separation) => {
+  return function (dispatch) {
     const format = formats.find(format => format.recognise(text))
-    if (format) {
-      try {
-        importedGraph = format.parse(text, separation)
-      } catch (e) {
-        return {
-          errorMessage: e.toString()
-        }
-      }
-    } else {
+    if (!format || format.outputType !== 'graph') {
       return {
         errorMessage: 'No format found'
       }
     }
 
-    dispatch(importNodesAndRelationships(importedGraph))
+    try {
+      dispatch(importGraph(format.parse(text, separation)))
+    } catch (e) {
+      return e instanceof ImportRefusal
+        ? {errorMessage: refusalText(e, 'import'), refused: true}
+        : {errorMessage: e.toString()}
+    }
+
     dispatch(hideImportDialog())
     return {}
   }
@@ -54,7 +74,11 @@ export const interpretClipboardData = (clipboardData, nodeSpacing, handlers) => 
             break
         }
       } catch (e) {
-        console.error(e)
+        if (e instanceof ImportRefusal && handlers.onRefusal) {
+          handlers.onRefusal(e)
+        } else {
+          console.error(e)
+        }
       }
     }
   } else if (clipboardData.types.includes('Files')) {
@@ -70,13 +94,19 @@ export const interpretClipboardData = (clipboardData, nodeSpacing, handlers) => 
 export const handlePaste = (pasteEvent) => {
   return function (dispatch, getState) {
     const state = getState()
+    // A pasted picture would otherwise become a style change
+    if (state.viewMode.active) return
+
     const separation = nodeSeparation(state)
     const selection = state.selection
 
     const clipboardData = pasteEvent.clipboardData
     interpretClipboardData(clipboardData, separation, {
       onGraph: (graph) => {
-        dispatch(importNodesAndRelationships(graph))
+        dispatch(importGraph(graph))
+      },
+      onRefusal: (refusal) => {
+        dispatch(showPasteRefusedDialog(refusalText(refusal, 'paste')))
       },
       onPngImageUrl: (imageUrl) => {
         if (selection.entities.length > 0) {
@@ -108,13 +138,13 @@ const formats = [
     parse: (plainText) => {
       const object = JSON.parse(plainText)
       const graphData = constructGraphFromFile(object)
-      const { nodes, relationships } = graphData.graph
+      const { nodes, relationships, notation, rdf } = graphData.graph
       const left = Math.min(...nodes.map(node => node.position.x))
       const top = Math.min(...nodes.map(node => node.position.y))
       const vector = new Vector(-left, -top)
       const originNodes = nodes.map(node => translate(node, vector))
       return {
-        nodes: originNodes, relationships
+        nodes: originNodes, relationships, notation, rdf
       }
     }
   },
@@ -151,11 +181,16 @@ const formats = [
       })
       return {
         nodes,
-        relationships: []
+        relationships: [],
+        plainText: true
       }
     }
   }
 ]
+
+// The formats that are recognised before Turtle (LLD 5.09)
+export const isJsonOrSvg = (text) =>
+  formats.slice(0, 2).some(format => format.recognise(text))
 
 export const nodeSeparation = (state) => {
   const graph = getPresentGraph(state)

@@ -71,6 +71,10 @@ export const combineBoundingBoxes = (boundingBoxes) => {
   return boundingBoxes.reduce((accumulator, value) => accumulator ? accumulator.combine(value) : value, null)
 }
 
+// A picture with nothing in it is blank, but still needs a size
+export const pictureBounds = (visualGraph) =>
+  visualGraph.boundingBox() || new BoundingBox(0, 100, 0, 100)
+
 export const boundingBoxOfPoints = (points) => {
   const xCoordinates = points.map(point => point.x)
   const yCoordinates = points.map(point => point.y)

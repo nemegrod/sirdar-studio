@@ -1,11 +1,15 @@
 import {Point} from "../model/Point";
 import {doubleClick, endDrag, mouseDown, mouseMove, mouseUp, wheel} from "../actions/mouse";
-import {Vector} from "../model/Vector";
+import {panBy, zoomByFactor, zoomBySteps} from "../actions/zoom";
 import {isMac} from "./Keybindings";
+import RightButtonPan from "./RightButtonPan";
+import {createWheelReader} from "./wheelReader";
 
 export default class MouseHandler {
   constructor(canvas) {
     this.canvas = canvas
+    this.wheelReader = createWheelReader()
+    this.rightButtonPan = new RightButtonPan(canvas, vector => this.dispatch(panBy(vector)))
 
     this.canvas.addEventListener('wheel', this.handleWheel.bind(this))
     this.canvas.addEventListener('dblclick', this.handleDoubleClick.bind(this))
@@ -20,17 +24,30 @@ export default class MouseHandler {
   }
 
   handleWheel (evt) {
-    this.dispatch(wheel(this.canvasPosition(evt), new Vector(evt.deltaX, evt.deltaY), evt.ctrlKey))
+    const {pan, steps, factor} = this.wheelReader.read(evt)
+    if (pan) {
+      this.dispatch(wheel(pan))
+    } else if (factor) {
+      this.dispatch(zoomByFactor(factor, this.canvasPosition(evt)))
+    } else if (steps) {
+      this.dispatch(zoomBySteps(steps, this.canvasPosition(evt)))
+    }
     evt.preventDefault()
   }
 
+  isPanning () {
+    return this.rightButtonPan.active
+  }
+
   handleDoubleClick (evt) {
+    if (this.isPanning()) return
+
     this.dispatch(doubleClick(this.canvasPosition(evt)))
     evt.preventDefault()
   }
 
   handleMouseMove (evt) {
-    if (evt.button !== 0) {
+    if (evt.button !== 0 || this.isPanning()) {
       return
     }
     this.dispatch(mouseMove(this.canvasPosition(evt)))
@@ -38,7 +55,20 @@ export default class MouseHandler {
   }
 
   handleMouseDown (evt) {
-    if (evt.button !== 0) {
+    const startsPan = evt.button === 2
+    if ((evt.button !== 0 && !startsPan) || this.isPanning()) {
+      return
+    }
+
+    // Preventing the default below also keeps the focus where it is
+    const focused = document.activeElement
+    if (focused && focused.closest('[data-own-keys]')) {
+      focused.blur()
+    }
+
+    if (startsPan) {
+      this.rightButtonPan.start(evt)
+      evt.preventDefault()
       return
     }
 
@@ -56,6 +86,8 @@ export default class MouseHandler {
   }
 
   handleMouseLeave (evt) {
+    if (this.isPanning()) return
+
     this.dispatch(endDrag())
     evt.preventDefault()
   }

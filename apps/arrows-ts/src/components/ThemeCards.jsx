@@ -1,7 +1,7 @@
 import React, {Component} from 'react';
 import {themes} from "../model/themes";
 import {renderSvgDom} from "../graphics/utils/offScreenSvgRenderer";
-import {constructGraphFromFile} from "../storage/googleDriveStorage";
+import {constructGraphFromFile} from "../storage/constructGraphFromFile";
 import convert from "react-from-dom";
 
 export default class ThemeCards extends Component {

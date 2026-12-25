@@ -1,3 +1,6 @@
+// The style keys that a type arrow does not follow, in RDF only (LLD 5.11)
+export const unfollowedOf = ({unfollowed}) => unfollowed ? {unfollowed} : {}
+
 export const setType = (relationship, type) => {
   return {
     id: relationship.id,
@@ -5,16 +8,9 @@ export const setType = (relationship, type) => {
     style: relationship.style,
     properties: relationship.properties,
     fromId: relationship.fromId,
-    toId: relationship.toId
+    toId: relationship.toId,
+    ...unfollowedOf(relationship)
   }
-}
-
-export const stringTypeToDatabaseType = (stringType) => {
-  return stringType === '' ? '_RELATED' : stringType.replace(/_/g, '__')
-}
-
-export const databaseTypeToStringType = (databaseType) => {
-  return databaseType === '_RELATED' ? '' : databaseType.replace(/__/g, '_')
 }
 
 export const reverse = relationship => {
@@ -24,7 +20,8 @@ export const reverse = relationship => {
     style: relationship.style,
     properties: relationship.properties,
     toId: relationship.fromId,
-    fromId: relationship.toId
+    fromId: relationship.toId,
+    ...unfollowedOf(relationship)
   }
 }
 

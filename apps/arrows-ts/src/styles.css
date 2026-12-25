@@ -3,3 +3,195 @@ body {
   padding: 0;
   font-family: sans-serif;
 }
+
+/* The panel of one class or individual in RDF: a dense list of rows (UX-I12) */
+.ui.form .rdf-section {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.ui.form .rdf-heading {
+  margin-bottom: 3px;
+  color: #666;
+  font-size: 10.5px;
+}
+.ui.form .rdf-heading label {
+  display: inline;
+  font-size: 12.5px;
+  font-weight: bold;
+}
+.rdf-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 3px;
+}
+.rdf-comment {
+  align-items: flex-start;
+}
+.rdf-grow {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.rdf-language {
+  width: 52px;
+}
+.rdf-property {
+  width: 100px;
+  min-width: 0;
+}
+.rdf-name {
+  width: 100px;
+}
+.rdf-range {
+  width: 160px;
+}
+.rdf-value-type {
+  width: 84px;
+  min-width: 0;
+}
+.rdf-text {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rdf-columns,
+.rdf-muted {
+  color: #666;
+  font-size: 12px;
+}
+.rdf-columns {
+  margin-bottom: 1px;
+}
+.rdf-error {
+  margin-bottom: 3px;
+  color: #9f3a38;
+  overflow-wrap: anywhere;
+}
+.ui.form .rdf-section input[type='text'] {
+  width: 100%;
+  height: 30px;
+  min-height: 0;
+  padding: 0 8px;
+  font: 13px/28px Lato, 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  text-overflow: ellipsis;
+}
+.ui.form .rdf-section input:focus {
+  text-overflow: clip;
+}
+.ui.form .rdf-section .ui.tiny.button:not(.rdf-remove) {
+  padding: 7px 10px;
+}
+.ui.form .rdf-section input:disabled {
+  background: #f6f6f6;
+}
+.rdf-value-type > .rdf-muted {
+  padding: 0 4px;
+}
+/* The comment: three lines of 18 px, and a longer text scrolls */
+.ui.form .rdf-section textarea {
+  display: block;
+  width: 100%;
+  height: 66px;
+  min-height: 0;
+  padding: 5px 8px;
+  font: 13px/18px Lato, 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  overflow-y: auto;
+  resize: none;
+}
+.ui.form .rdf-section [aria-invalid='true'] {
+  border-color: #e0b4b4;
+  background: #fff6f6;
+  color: #9f3a38;
+}
+.ui.button.rdf-remove,
+.rdf-row > span.rdf-remove {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+}
+.ui.button.rdf-remove > .icon {
+  margin: 0;
+}
+.ui.button.rdf-remove[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.45;
+}
+.ui.form .rdf-section .ui.selection.dropdown {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 22px 0 8px;
+}
+.ui.form .rdf-section .ui.selection.dropdown > .dropdown.icon {
+  top: 0;
+  right: 0;
+  margin: 0;
+  padding: 8px 6px;
+}
+.ui.form .rdf-section .ui.selection.dropdown > .text {
+  margin: 0;
+  white-space: nowrap;
+}
+.ui.form .rdf-property .ui.selection.dropdown > .menu {
+  min-width: 130px;
+}
+.ui.form .rdf-section .ui.search.dropdown > input.search {
+  padding: 0 8px;
+}
+.ui.form .rdf-section .ui.action.input > .button {
+  padding: 0 8px;
+}
+.rdf-type {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #666;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rdf-type:hover {
+  background: #f2f2f2;
+}
+.rdf-type-search {
+  position: absolute;
+  z-index: 11;
+  top: 0;
+  right: 0;
+  left: 0;
+}
+.rdf-row {
+  position: relative;
+}
+.rdf-add {
+  min-height: 30px;
+}
+.rdf-types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.rdf-types > div {
+  max-width: 100%;
+  margin: 0 !important;
+}
+.rdf-types .ui.label {
+  max-width: 100%;
+}
+.rdf-types .ui.label > .rdf-text {
+  min-width: 0;
+}
+.rdf-types .rdf-add-type {
+  flex: 1 1 130px;
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Sirdar Studio</title>
+  <rect width="64" height="64" rx="12" fill="#1F4E5F"/>
+  <path d="M8 50 26 20 37 38 43 29 56 50Z" fill="#F4F1EA"/>
+  <path d="M25 22V7h2l11 4.5-11 4.5v6Z" fill="#E4A11B"/>
+</svg>

@@ -1,7 +1,7 @@
 import {getStyleSelector} from "../selectors/style";
 import {NodeLabelsOutsideNode} from "./NodeLabelsOutsideNode";
 import {NodeCaptionInsideNode} from "./NodeCaptionInsideNode";
-import {NodeBackground} from "./NodeBackground";
+import {classRing, NodeBackground} from "./NodeBackground";
 import {PropertiesOutside} from "./PropertiesOutside";
 import {neighbourPositions} from "../model/Graph";
 import BoundingBox from "./utils/BoundingBox";
@@ -16,24 +16,37 @@ import {distribute} from "./circumferentialDistribution";
 import {orientationAngles, orientationFromAngle, orientationFromName} from "./circumferentialTextAlignment";
 import {Vector} from "../model/Vector";
 import {ComponentStack} from "./ComponentStack";
+import {isRdf} from "../model/rdf/notation";
+import {ONTOLOGY} from "../model/rdf/layers";
+
+const automaticOrientation = (node, graph) => {
+  const neighbourObstacles = neighbourPositions(node, graph).map(position => {
+    return { angle: position.vectorFrom(node.position).angle() }
+  })
+  return orientationFromAngle(distribute(orientationAngles, neighbourObstacles))
+}
 
 export default class VisualNode {
   constructor(node, graph, selected, editing, measureTextContext, imageCache) {
     this.node = node
     this.selected = selected
     this.editing = editing
+    this.measureTextContext = measureTextContext
+    this.imageCache = imageCache
 
     const style = styleAttribute => getStyleSelector(node, styleAttribute)(graph)
 
     this.internalRadius = style('radius')
     this.radius = this.internalRadius + style('border-width')
     this.outsideComponentRadius = this.radius + style('node-margin')
+    const ring = isRdf(graph) && node.layer === ONTOLOGY ? classRing(this.internalRadius, style) : undefined
     this.fitRadius = this.internalRadius - style('node-padding')
-    this.background = new NodeBackground(node.position, this.internalRadius, editing, style, imageCache)
-    const neighbourObstacles = neighbourPositions(node, graph).map(position => {
-      return { angle: position.vectorFrom(node.position).angle() }
-    })
-
+    if (ring) {
+      // Inside parts stay within the ring; the radius of the node does not change.
+      // The padding gives way on a small class, so that its caption does not vanish.
+      this.fitRadius = Math.max(1, ring.clearRadius - Math.min(style('node-padding'), ring.clearRadius / 4))
+    }
+    this.background = new NodeBackground(node.position, this.internalRadius, editing, style, imageCache, ring)
     this.internalVerticalOffset = 0
     this.internalScaleFactor = undefined
     this.insideComponents = new ComponentStack()
@@ -45,14 +58,19 @@ export default class VisualNode {
     const iconImage = style('node-icon-image')
     const iconPosition = style('icon-position')
     const hasIcon = !!iconImage
-    const hasCaption = !!node.caption
+    // A node of an RDF diagram is edited as the user wrote it, and can get a label when it has none
+    const caption = (editing ? node.writtenCaption : undefined) ?? node.caption ?? ''
+    const hasCaption = !!caption || (!!editing && isRdf(graph))
     const hasLabels = node.labels.length > 0
+    // A repeated key in RDF ends in spaces, which are not drawn
+    const keyText = isRdf(graph) ? key => key.trimEnd() : undefined
     const hasProperties = Object.keys(node.properties).length > 0
 
     const outsidePosition = style('outside-position')
     switch (outsidePosition) {
       case 'auto':
-        this.outsideOrientation = orientationFromAngle(distribute(orientationAngles, neighbourObstacles))
+        this.automaticSide = true
+        this.outsideOrientation = automaticOrientation(node, graph)
         break
 
       default:
@@ -69,7 +87,6 @@ export default class VisualNode {
       }
     }
 
-    const caption = node.caption || ''
     if (hasCaption) {
       switch (captionPosition) {
         case 'inside':
@@ -93,16 +110,18 @@ export default class VisualNode {
       }
     }
 
+    // The labels of an individual in RDF are its types, which stay visible while the caption is edited
+    const labelsEditing = editing && !isRdf(graph)
     if (hasLabels) {
       switch (labelPosition) {
         case 'inside':
           this.insideComponents.push(this.labels = new NodeLabelsInsideNode(
-            node.labels, editing, style, measureTextContext))
+            node.labels, labelsEditing, style, measureTextContext))
           break
 
         default:
           this.outsideComponents.push(this.labels = new NodeLabelsOutsideNode(
-            node.labels, this.outsideOrientation, editing, style, measureTextContext))
+            node.labels, this.outsideOrientation, labelsEditing, style, measureTextContext))
       }
     }
 
@@ -110,12 +129,12 @@ export default class VisualNode {
       switch (propertyPosition) {
         case 'inside':
           this.insideComponents.push(this.properties = new NodePropertiesInside(
-            node.properties, editing, style, measureTextContext))
+            node.properties, editing, style, measureTextContext, keyText))
           break
 
         default:
           this.outsideComponents.push(this.properties = new PropertiesOutside(
-            node.properties, this.outsideOrientation, editing, style, measureTextContext))
+            node.properties, this.outsideOrientation, editing, style, measureTextContext, keyText))
       }
     }
 
@@ -140,6 +159,29 @@ export default class VisualNode {
       .rotate(this.outsideOrientation.angle)
       .scale(this.outsideComponentRadius)
       .plus(new Vector(0, outsideVerticalOffset))
+  }
+
+  // The same as a new VisualNode for the moved node, but with the measured text.
+  // The graph may differ from the one given at creation in positions only.
+  movedTo(node, graph) {
+    const placed = visualNode => Object.assign(Object.create(VisualNode.prototype), visualNode, {
+      node,
+      background: visualNode.background.movedTo(node.position)
+    })
+
+    if (!this.automaticSide || this.outsideComponents.isEmpty()) {
+      return placed(this)
+    }
+    const { name } = automaticOrientation(node, graph)
+    if (name === this.outsideOrientation.name) {
+      return placed(this)
+    }
+    this.onOtherSides = this.onOtherSides || {}
+    if (!this.onOtherSides[name]) {
+      this.onOtherSides[name] = new VisualNode(
+        node, graph, this.selected, this.editing, this.measureTextContext, this.imageCache)
+    }
+    return placed(this.onOtherSides[name])
   }
 
   get id() {

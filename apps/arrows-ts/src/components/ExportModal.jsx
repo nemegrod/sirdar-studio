@@ -5,15 +5,29 @@ import ExportCypherPanel from "./ExportCypherPanel";
 import ExportSvgPanel from "./ExportSvgPanel";
 import ExportJsonPanel from "./ExportJsonPanel";
 import ExportGraphQLPanel from "./ExportGraphQLPanel";
-import {loadFavoriteExportTab, saveFavoriteExportTab} from "../actions/localStorage";
 import ExportUrlPanel from "./ExportUrlPanel";
+import ExportTurtlePanel from "./ExportTurtlePanel";
+import {ExportInclusion} from "./ExportInclusion";
+import {exportFormats, openingFormat} from "./exportFormats";
+import {saveFavoriteExportFormat} from "../actions/localStorage";
+
+const menuItems = {
+  png: 'PNG',
+  svg: 'SVG',
+  turtle: 'Turtle',
+  cypher: 'Cypher',
+  json: 'JSON',
+  url: 'URL',
+  graphql: 'GraphQL'
+}
 
 class ExportModal extends Component {
 
   constructor(props) {
     super(props)
     this.state = {
-      activeIndex: loadFavoriteExportTab() || 0
+      activeFormat: openingFormat(props.notation),
+      pictureGraph: props.getPictureGraph()
     }
   }
 
@@ -22,80 +36,49 @@ class ExportModal extends Component {
   }
 
   handleTabChange = (e, { activeIndex }) => {
-    this.setState({activeIndex})
-    saveFavoriteExportTab(activeIndex)
+    const activeFormat = exportFormats(this.props.notation)[activeIndex]
+    this.setState({activeFormat})
+    saveFavoriteExportFormat(activeFormat)
+  }
+
+  renderPanel = format => {
+    const { graph, cachedImages, diagramName, shownLayers } = this.props
+    const { pictureGraph } = this.state
+    switch (format) {
+      case 'png':
+        return <ExportPngPanel graph={pictureGraph} cachedImages={cachedImages} diagramName={diagramName}/>
+      case 'svg':
+        return <ExportSvgPanel graph={pictureGraph} cachedImages={cachedImages} diagramName={diagramName}/>
+      case 'turtle':
+        return <ExportTurtlePanel graph={graph} shownLayers={shownLayers} diagramName={diagramName}/>
+      case 'cypher':
+        return <ExportCypherPanel graph={graph}/>
+      case 'json':
+        return <ExportJsonPanel graph={graph} diagramName={diagramName}/>
+      case 'url':
+        return <ExportUrlPanel graph={graph} diagramName={diagramName}/>
+      case 'graphql':
+        return <ExportGraphQLPanel graph={graph} diagramName={diagramName}/>
+    }
   }
 
   render() {
-    const panes = [
-      {
-        menuItem: 'PNG',
-        render: () => (
-          <Tab.Pane attached={false}>
-            <ExportPngPanel
-              graph={this.props.graph}
-              cachedImages={this.props.cachedImages}
-              diagramName={this.props.diagramName}
-            />
-          </Tab.Pane>
-        )
-      },
-      {
-        menuItem: 'SVG',
-        render: () => (
-          <Tab.Pane attached={false}>
-            <ExportSvgPanel
-              graph={this.props.graph}
-              cachedImages={this.props.cachedImages}
-              diagramName={this.props.diagramName}
-            />
-          </Tab.Pane>
-        )
-      },
-      {
-        menuItem: 'Cypher',
-        render: () => (
-          <Tab.Pane attached={false}>
-            <ExportCypherPanel
-              graph={this.props.graph}
-            />
-          </Tab.Pane>
-        )
-      },
-      {
-        menuItem: 'JSON',
-        render: () => (
-          <Tab.Pane attached={false}>
-            <ExportJsonPanel
-              graph={this.props.graph}
-              diagramName={this.props.diagramName}
-            />
-          </Tab.Pane>
-        )
-      },
-      {
-        menuItem: 'URL',
-        render: () => (
-          <Tab.Pane attached={false}>
-            <ExportUrlPanel
-              graph={this.props.graph}
-              diagramName={this.props.diagramName}
-            />
-          </Tab.Pane>
-        )
-      },
-      {
-        menuItem: 'GraphQL',
-        render: () => (
-          <Tab.Pane attached={false}>
-            <ExportGraphQLPanel
-              graph={this.props.graph}
-              diagramName={this.props.diagramName}
-            />
-          </Tab.Pane>
-        ),
-      },
-    ]
+    const { notation, shownLayers, viewModeActive } = this.props
+    const formats = exportFormats(notation)
+    const panes = formats.map(format => ({
+      menuItem: menuItems[format],
+      render: () => (
+        <Tab.Pane attached={false}>
+          <ExportInclusion
+            format={format}
+            notation={notation}
+            shownLayers={shownLayers}
+            viewModeActive={viewModeActive}
+          />
+          {this.renderPanel(format)}
+        </Tab.Pane>
+      )
+    }))
 
     return (
       <Modal
@@ -109,7 +92,7 @@ class ExportModal extends Component {
           <Tab
             menu={{secondary: true}}
             panes={panes}
-            activeIndex={this.state.activeIndex}
+            activeIndex={formats.indexOf(this.state.activeFormat)}
             onTabChange={this.handleTabChange}
           />
         </Modal.Content>

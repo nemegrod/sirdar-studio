@@ -3,13 +3,14 @@ import GraphDisplay from "../components/GraphDisplay"
 import {compose} from "react-recompose"
 import withKeyBindings from "../interactions/Keybindings"
 import {
+  getPinMarkers,
   getVisualGraph,
   getTransformationHandles
 } from "../selectors/index"
 import {deleteSelection, duplicateSelection} from "../actions/graph"
 import {selectAll, jumpToNextNode, tryActivateEditing} from "../actions/selection";
 import {computeCanvasSize} from "../model/applicationLayout";
-import { ActionCreators as UndoActionCreators } from 'redux-undo'
+import {redo, undo} from "../actions/history";
 import {getBackgroundImage} from "../selectors";
 
 const mapStateToProps = state => {
@@ -20,6 +21,8 @@ const mapStateToProps = state => {
     gestures: state.gestures,
     guides: state.guides,
     handles: getTransformationHandles(state),
+    pinMarkers: getPinMarkers(state),
+    pinHovered: !!state.viewMode.pins[state.viewMode.hoveredPin],
     canvasSize: computeCanvasSize(state.applicationLayout),
     viewTransformation: state.viewTransformation,
     storage: state.storage
@@ -31,8 +34,8 @@ const mapDispatchToProps = dispatch => ({
   deleteSelection: () => dispatch(deleteSelection()),
   selectAll: () => dispatch(selectAll()),
   jumpToNextNode: (direction, extraKeys) => dispatch(jumpToNextNode(direction, extraKeys)),
-  undo: () => dispatch(UndoActionCreators.undo()),
-  redo: () => dispatch(UndoActionCreators.redo()),
+  undo: () => dispatch(undo()),
+  redo: () => dispatch(redo()),
   tryActivateEditing: () => dispatch(tryActivateEditing()),
   dispatch: dispatch
 })

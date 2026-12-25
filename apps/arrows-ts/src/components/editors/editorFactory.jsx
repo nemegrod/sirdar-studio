@@ -7,7 +7,7 @@ import {styleAttributes, styleTypes} from "../../model/styling";
 import ImageUrlInput from "./ImageUrlInput";
 import PercentageSlider from "./PercentageSlider";
 
-export const getStyleEditorComponent = (styleKey, value, placeholder, cachedImages, onChange, onKeyPress, setFocusHandler) => {
+export const getStyleEditorComponent = (styleKey, value, placeholder, cachedImages, onChange, onKeyPress, setFocusHandler, followsValue) => {
   const attribute = styleAttributes[styleKey]
   const styleType = styleTypes[attribute.type]
 
@@ -57,6 +57,7 @@ export const getStyleEditorComponent = (styleKey, value, placeholder, cachedImag
           placeholder={placeholder}
           options={styleType.options}
           onChange={onChange}
+          followsValue={followsValue}
         />
       )
     case 'imageUrl':

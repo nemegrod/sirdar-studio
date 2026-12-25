@@ -23,7 +23,16 @@ const mouse = (state = { dragType: 'NONE' }, action) => {
         dragType: 'NODE',
         node: action.node,
         mousePosition: action.position,
-        mouseToNodeVector
+        mouseToNodeVector,
+        multiSelect: action.multiSelect
+      }
+    }
+
+    case 'MOUSE_DOWN_ON_PIN': {
+      return {
+        dragType: 'PIN',
+        nodeId: action.nodeId,
+        mousePosition: action.position
       }
     }
 
@@ -53,6 +62,7 @@ const mouse = (state = { dragType: 'NONE' }, action) => {
       }
 
     case 'RING_DRAGGED':
+    case 'VIEW_NODE_DRAGGED':
       return {
         ...state,
         dragged: true,
