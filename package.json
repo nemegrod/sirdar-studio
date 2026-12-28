@@ -11,7 +11,8 @@
     "test": "nx run-many --target=test",
     "prepreview": "node -e \"require('fs').accessSync('dist/apps/arrows-ts/index.html')\"",
     "preview": "vite preview apps/arrows-ts --outDir ../../dist/apps/arrows-ts",
-    "e2e": "playwright test --config apps/arrows-ts-e2e/playwright.config.ts"
+    "e2e": "playwright test --config apps/arrows-ts-e2e/playwright.config.ts",
+    "package:windows": "node windows/package.js"
   },
   "private": true,
   "dependencies": {

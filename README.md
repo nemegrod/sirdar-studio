@@ -43,6 +43,7 @@ npm run dev
 | `npm test` | Runs the unit tests once |
 | `npm run preview` | Serves the existing production build at <http://localhost:4300>; run `npm run build` first |
 | `npm run e2e` | Builds the app, serves it at port 4300 and checks it in Chromium |
+| `npm run package:windows` | Makes the folder for Windows in `dist/sirdar-studio-windows`; run `npm run build` first |
 
 `npm run e2e` needs a Chromium browser. Either install the one that Playwright expects once, with `npx playwright install chromium`, or set `CHROMIUM_PATH` to an existing one:
 
@@ -51,6 +52,25 @@ CHROMIUM_PATH=/path/to/chrome npm run e2e
 ```
 
 On Linux, `npx playwright install-deps chromium` installs the system libraries that Chromium needs, if they are missing.
+
+## A folder for Windows
+
+You can make a folder that runs the app on a Windows computer without Node. It holds the built app and a small script that serves it to that computer only, with the web server that is built into Windows. Nothing is installed.
+
+```bash
+npm ci
+npm run build
+npm run package:windows
+```
+
+Copy the folder `dist/sirdar-studio-windows` to the Windows computer and double-click `start.cmd`. The browser opens the app at <http://localhost:8642/>. To stop the app, close the window that `start.cmd` opened.
+
+- The folder needs Windows 10 or later, and works in Chrome, Edge and Firefox.
+- Windows may ask whether you want to run `start.cmd`, when the folder comes from a zip file that was downloaded.
+- The port is always 8642, because the browser saves the diagrams for each address. They stay when you replace the folder with a newer one. If another program uses the port, `start.cmd` says so and stops.
+- The diagrams are separate from the ones at <https://studio.sirdar.se/>. Export a diagram as JSON to move it.
+
+The scripts are in [windows](windows): `start.cmd` runs `server.ps1`, and `README.txt` is the instruction that goes with the folder.
 
 ## Origin
 
