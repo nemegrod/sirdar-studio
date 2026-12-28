@@ -55,20 +55,26 @@ On Linux, `npx playwright install-deps chromium` installs the system libraries t
 
 ## A folder for Windows
 
-You can make a folder that runs the app on a Windows computer without Node. It holds the built app and a small script that serves it to that computer only, with the web server that is built into Windows. Nothing is installed.
+You can run the app on a Windows computer without Node:
+
+1. Download [sirdar-studio-windows.zip](https://github.com/nemegrod/sirdar-studio/releases/latest/download/sirdar-studio-windows.zip) and unpack it.
+2. Double-click `start.cmd`. The browser opens the app at <http://localhost:8642/>.
+3. To stop the app, close the window that `start.cmd` opened.
+
+The folder holds the built app and a small script that serves it to that computer only, with the web server that is built into Windows. Nothing is installed.
+
+- The folder needs Windows 10 or later, and works in Chrome, Edge and Firefox.
+- Windows may ask whether you want to run `start.cmd`, because it was downloaded.
+- The port is always 8642, because the browser saves the diagrams for each address. They stay when you replace the folder with a newer one. If another program uses the port, `start.cmd` says so and stops.
+- The diagrams are separate from the ones at <https://studio.sirdar.se/>. Export a diagram as JSON to move it.
+
+To make the folder yourself, in `dist/sirdar-studio-windows`:
 
 ```bash
 npm ci
 npm run build
 npm run package:windows
 ```
-
-Copy the folder `dist/sirdar-studio-windows` to the Windows computer and double-click `start.cmd`. The browser opens the app at <http://localhost:8642/>. To stop the app, close the window that `start.cmd` opened.
-
-- The folder needs Windows 10 or later, and works in Chrome, Edge and Firefox.
-- Windows may ask whether you want to run `start.cmd`, when the folder comes from a zip file that was downloaded.
-- The port is always 8642, because the browser saves the diagrams for each address. They stay when you replace the folder with a newer one. If another program uses the port, `start.cmd` says so and stops.
-- The diagrams are separate from the ones at <https://studio.sirdar.se/>. Export a diagram as JSON to move it.
 
 The scripts are in [windows](windows): `start.cmd` runs `server.ps1`, and `README.txt` is the instruction that goes with the folder.
 
