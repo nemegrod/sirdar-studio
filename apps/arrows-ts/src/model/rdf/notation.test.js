@@ -109,3 +109,14 @@ it.each([
     text
   );
 });
+
+it('takes the tables of an empty diagram from the open diagram, never from the file (FR-043)', () => {
+  const tables = rdfGraph([node], { classTables: true });
+  const circles = rdfGraph([node]);
+  expect(checkImport(rdfGraph([]), tables).rdf).not.toHaveProperty(
+    'classTables'
+  );
+  expect(
+    checkImport(rdfGraph([], { classTables: true }), circles).rdf.classTables
+  ).toBe(true);
+});

@@ -1,21 +1,19 @@
 import { selectionHandle } from '../model/colors';
 import { Point } from '../model/Point';
-import { Vector } from '../model/Vector';
 import { adaptForBackground } from './backgroundColorAdaption';
 
 const markerRadius = 10;
 const hitRadius = 14;
-const upperRight = new Vector(1, 0).rotate(-Math.PI / 4);
 
 // All sizes are in screen pixels and do not follow the zoom (UX-V4)
 export class PinMarkers {
   constructor(visualGraph, pins, viewTransformation) {
     this.markers = Object.values(visualGraph.nodes)
       .filter(({ id }) => pins[id])
-      .map(({ id, position, radius }) => ({
+      .map(({ id, position, shape }) => ({
         nodeId: id,
         centre: viewTransformation.transform(
-          position.translate(upperRight.scale(radius))
+          position.translate(shape.upperRight)
         ),
       }));
     this.glyphColor = visualGraph.style['background-color'];

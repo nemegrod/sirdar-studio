@@ -13,16 +13,32 @@ const heading = { ...cell, fontSize: '0.85em', color: '#666' };
 const input = { width: 15, height: 15, margin: 0, accentColor: '#2185d0' };
 
 // The difference between a class and an individual on the canvas (UX-C1)
-const Glyph = ({ layer }) => (
+// A class drawn as a table has the glyph of its own form (UX-T4)
+const Glyph = ({ layer, classTables }) => (
   <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-    <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" />
-    {layer === ONTOLOGY ? (
-      <circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" />
-    ) : null}
+    {layer === ONTOLOGY && classTables ? (
+      <>
+        <rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" />
+        <line x1="1.5" y1="5.5" x2="14.5" y2="5.5" stroke="currentColor" />
+      </>
+    ) : (
+      <>
+        <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" />
+        {layer === ONTOLOGY ? (
+          <circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" />
+        ) : null}
+      </>
+    )}
   </svg>
 );
 
-export const LayerPanel = ({ shown, active, onShownChange, onActivate }) => (
+export const LayerPanel = ({
+  shown,
+  active,
+  classTables,
+  onShownChange,
+  onActivate,
+}) => (
   <Segment
     role="group"
     aria-label="Layers"
@@ -81,7 +97,7 @@ export const LayerPanel = ({ shown, active, onShownChange, onActivate }) => (
         <span style={heading} />
         {layers.map((layer) => (
           <span key={layer} style={{ ...cell, gap: 6 }}>
-            <Glyph layer={layer} />
+            <Glyph layer={layer} classTables={classTables} />
             {layerNames[layer]}
           </span>
         ))}

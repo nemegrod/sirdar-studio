@@ -26,6 +26,15 @@ export function drawSolidRectangle(ctx, topLeft, width, height, radius, color) {
   ctx.closePath()
 }
 
+export const drawShape = (ctx, shape, position) => {
+  if (shape.isCircle) {
+    ctx.circle(position.x, position.y, shape.radius, true, false)
+  } else {
+    const { halfWidth, halfHeight, cornerRadius } = shape
+    ctx.rect(position.x - halfWidth, position.y - halfHeight, 2 * halfWidth, 2 * halfHeight, cornerRadius, true, false)
+  }
+}
+
 export function drawDashedLine(ctx, sourcePoint, targetPoint, color) {
   ctx.save()
 

@@ -25,7 +25,8 @@ export class PropertyValueEditor extends Component {
           background: 'transparent',
           textAlign: 'left',
           ...this.props.font,
-          lineHeight: 1.2
+          lineHeight: 1.2,
+          ...this.props.fieldStyle
         }}
       >
       </input>

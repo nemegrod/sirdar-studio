@@ -4,6 +4,7 @@ import {idsMatch} from "../model/Id"
 import {getVisualGraph} from "../selectors"
 import {selectedNodeIds} from "../model/selection";
 import {Guides} from "../model/guides/guides";
+import {newNodeShape} from "../model/rdf/classTable";
 
 export const activateRing = (sourceNodeId, nodeType) => {
   return {
@@ -27,8 +28,8 @@ export const tryDragRing = (sourceNodeId, mousePosition) => {
     const secondarySourceNodeIds = selected.includes(sourceNodeId) ? selected.filter(nodeId => nodeId !== sourceNodeId) : []
 
     const visualGraph = getVisualGraph(state)
-    let newNodeRadius = visualGraph.graph.style.radius
     const graph = visualGraph.graph
+    const previewShape = newNodeShape(state.rdfLayers.active, graph)
     const sourceNode = graph.nodes.find((node) => idsMatch(node.id, sourceNodeId));
     const primarySnap = snapToTargetNode(visualGraph, null, mousePosition)
     if (primarySnap.snapped) {
@@ -48,7 +49,8 @@ export const tryDragRing = (sourceNodeId, mousePosition) => {
         secondarySourceNodeIds,
         targetNodeIds,
         primarySnap.snappedPosition,
-        mousePosition
+        mousePosition,
+        previewShape
       ))
     } else {
       const snap = snapToDistancesAndAngles(
@@ -62,8 +64,9 @@ export const tryDragRing = (sourceNodeId, mousePosition) => {
           sourceNodeId,
           secondarySourceNodeIds,
           snap.snappedPosition,
-          new Guides(snap.guidelines, mousePosition, newNodeRadius),
-          mousePosition
+          new Guides(snap.guidelines, mousePosition, previewShape),
+          mousePosition,
+          previewShape
         ))
       } else {
         dispatch(ringDraggedDisconnected(
@@ -71,14 +74,15 @@ export const tryDragRing = (sourceNodeId, mousePosition) => {
           secondarySourceNodeIds,
           mousePosition,
           new Guides(),
-          mousePosition
+          mousePosition,
+          previewShape
         ))
       }
     }
   }
 }
 
-const ringDraggedDisconnected = (sourceNodeId, secondarySourceNodeIds, position, guides, newMousePosition) => {
+const ringDraggedDisconnected = (sourceNodeId, secondarySourceNodeIds, position, guides, newMousePosition, newNodeShape) => {
   return {
     type: 'RING_DRAGGED',
     sourceNodeId,
@@ -86,11 +90,12 @@ const ringDraggedDisconnected = (sourceNodeId, secondarySourceNodeIds, position,
     targetNodeIds: [],
     position,
     guides,
-    newMousePosition
+    newMousePosition,
+    newNodeShape
   }
 }
 
-const ringDraggedConnected = (sourceNodeId, secondarySourceNodeIds, targetNodeIds, position, newMousePosition) => {
+const ringDraggedConnected = (sourceNodeId, secondarySourceNodeIds, targetNodeIds, position, newMousePosition, newNodeShape) => {
   return {
     type: 'RING_DRAGGED',
     sourceNodeId,
@@ -98,6 +103,7 @@ const ringDraggedConnected = (sourceNodeId, secondarySourceNodeIds, targetNodeId
     targetNodeIds,
     position,
     guides: new Guides(),
-    newMousePosition
+    newMousePosition,
+    newNodeShape
   }
 }

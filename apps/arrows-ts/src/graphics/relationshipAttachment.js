@@ -49,8 +49,8 @@ export const computeRelationshipAttachments = (graph, visualNodes) => {
         arrow = new RectilinearArrow(
           resolvedRelationship.from.position,
           resolvedRelationship.to.position,
-          dimensions.startRadius,
-          dimensions.endRadius,
+          dimensions.startReach,
+          dimensions.endReach,
           resolvedRelationship.startAttachment,
           resolvedRelationship.endAttachment,
           dimensions
@@ -60,8 +60,8 @@ export const computeRelationshipAttachments = (graph, visualNodes) => {
         arrow = new ElbowArrow(
           resolvedRelationship.from.position,
           resolvedRelationship.to.position,
-          dimensions.startRadius,
-          dimensions.endRadius,
+          dimensions.startReach,
+          dimensions.endReach,
           resolvedRelationship.startAttachment,
           resolvedRelationship.endAttachment,
           dimensions

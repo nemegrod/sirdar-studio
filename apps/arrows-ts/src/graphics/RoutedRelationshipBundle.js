@@ -20,8 +20,6 @@ export class RoutedRelationshipBundle {
 
     const arrowDimensions = relationships.map(relationship => relationshipArrowDimensions(relationship, graph, leftNode))
 
-    const leftRadius = Math.max(...arrowDimensions.map(arrow => arrow.leftToRight ? arrow.startRadius : arrow.endRadius))
-    const rightRadius = Math.max(...arrowDimensions.map(arrow => arrow.leftToRight ? arrow.endRadius : arrow.startRadius))
     const maxLeftHeadHeight = Math.max(...arrowDimensions.map(arrow => arrow.leftToRight ? 0 : arrow.headHeight))
     const maxRightHeadHeight = Math.max(...arrowDimensions.map(arrow => arrow.leftToRight ? arrow.headHeight : 0))
     const relationshipSeparation = Math.max(...arrowDimensions.map(arrow => arrow.separation))
@@ -35,8 +33,8 @@ export class RoutedRelationshipBundle {
           arrows[i] = new RectilinearArrow(
             relationship.from.position,
             relationship.to.position,
-            dimensions.startRadius,
-            dimensions.endRadius,
+            dimensions.startReach,
+            dimensions.endReach,
             relationship.startAttachment,
             relationship.endAttachment,
             dimensions
@@ -50,8 +48,8 @@ export class RoutedRelationshipBundle {
           arrows[i] = new ElbowArrow(
             relationship.from.position,
             relationship.to.position,
-            dimensions.startRadius,
-            dimensions.endRadius,
+            dimensions.startReach,
+            dimensions.endReach,
             relationship.startAttachment,
             relationship.endAttachment,
             dimensions
@@ -66,13 +64,15 @@ export class RoutedRelationshipBundle {
 
       for (let i = 0; i < relationships.length; i++) {
         const dimensions = arrowDimensions[i]
+        const angle = normaliseAngle(biggestAngularSpace.start + (i + 1) * angularSeparation)
 
         arrows[i] = new BalloonArrow(
           selfNode.position,
-          dimensions.startRadius,
-          normaliseAngle(biggestAngularSpace.start + (i + 1) * angularSeparation),
+          dimensions.startReach,
+          angle,
           relationshipSeparation,
-          dimensions.startRadius * 4,
+          // Follows the size setting, not the height of a table
+          dimensions.startReach(angle) + 3 * dimensions.startReach(0),
           40,
           dimensions
         )
@@ -80,6 +80,28 @@ export class RoutedRelationshipBundle {
     } else {
       const firstDisplacement = -(relationships.length - 1) * relationshipSeparation / 2
       const middleRelationshipIndex = (relationships.length - 1) / 2;
+
+      const angle = rightNode.position.vectorFrom(leftNode.position).angle()
+      const leftEnds = arrowDimensions.map(arrow => arrow.leftToRight ?
+        { reach: arrow.startReach, headHeight: 0 } : { reach: arrow.endReach, headHeight: arrow.headHeight })
+      const rightEnds = arrowDimensions.map(arrow => arrow.leftToRight ?
+        { reach: arrow.endReach, headHeight: arrow.headHeight } : { reach: arrow.startReach, headHeight: 0 })
+      const leftRadius = Math.max(...leftEnds.map(end => end.reach(angle)))
+      const rightRadius = Math.max(...rightEnds.map(end => end.reach(angle + Math.PI)))
+
+      // The edge of a table can be farther away in the deflected direction than along the line between the
+      // nodes, and the arrow would then bend back
+      const tightenForShape = (tightening, node, ends, radius, angleAt) => {
+        const bendsBack = ({ reach, headHeight }, i) => {
+          const displacement = firstDisplacement + i * relationshipSeparation
+          const deflection = displacement * tightening / radius
+          return (reach(angleAt(deflection)) + headHeight) * Math.abs(Math.sin(deflection)) > Math.abs(displacement)
+        }
+        while (!node.shape.isCircle && ends.some(bendsBack)) {
+          tightening *= 0.8
+        }
+        return tightening
+      }
 
       const maxDeflection = Math.PI / 2
       let leftTightening = 0.6
@@ -90,6 +112,8 @@ export class RoutedRelationshipBundle {
         leftTightening = Math.asin(firstDisplacement / (leftRadius + maxLeftHeadHeight)) * leftRadius / firstDisplacement
       }
 
+      leftTightening = tightenForShape(leftTightening, leftNode, leftEnds, leftRadius, deflection => angle + deflection)
+
       let rightTightening = 0.6
       if (relationshipSeparation * (relationships.length - 1) * rightTightening / rightRadius > maxDeflection) {
         rightTightening = maxDeflection * rightRadius / (relationshipSeparation * (relationships.length - 1))
@@ -97,6 +121,8 @@ export class RoutedRelationshipBundle {
       if ((rightRadius + maxRightHeadHeight) * Math.sin(rightTightening * -firstDisplacement / rightRadius) > -firstDisplacement) {
         rightTightening = Math.asin(firstDisplacement / (rightRadius + maxRightHeadHeight)) * rightRadius / firstDisplacement
       }
+
+      rightTightening = tightenForShape(rightTightening, rightNode, rightEnds, rightRadius, deflection => angle + Math.PI - deflection)
 
       let possibleToDrawParallelArrows = true
 
@@ -108,8 +134,8 @@ export class RoutedRelationshipBundle {
           arrows[i] = normalStraightArrow(
             relationship.from.position,
             relationship.to.position,
-            dimensions.startRadius,
-            dimensions.endRadius,
+            dimensions.startReach,
+            dimensions.endReach,
             dimensions
           )
         } else {
@@ -117,8 +143,8 @@ export class RoutedRelationshipBundle {
           const arrow = new ParallelArrow(
             relationship.from.position,
             relationship.to.position,
-            dimensions.startRadius,
-            dimensions.endRadius,
+            dimensions.startReach,
+            dimensions.endReach,
             displacement * (dimensions.leftToRight ? leftTightening / leftRadius : rightTightening / rightRadius),
             displacement * (dimensions.leftToRight ? rightTightening / rightRadius : leftTightening / leftRadius),
             displacement,

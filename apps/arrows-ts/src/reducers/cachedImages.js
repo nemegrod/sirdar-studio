@@ -6,5 +6,10 @@ export default function cachedImages(state = {}, action) {
     }
   }
 
+  // A new object makes every node and arrow to be built anew (LLD 5.15)
+  if (action.type === 'FONTS_LOADED') {
+    return {...state}
+  }
+
   return state
 }

@@ -599,5 +599,112 @@ export const themes = [
         }
       ]
     }
+  },
+  {
+    name: 'Table',
+    description: 'Classes drawn as tables.',
+    graph: {
+      notation: 'RDF',
+      rdf: {classTables: true, followsClassStyle: true, nodeLabels: true},
+      "style": {
+        "font-family": "Nunito Sans",
+        "background-color": "#FFFFFF",
+        "node-color": "#E8EEF9",
+        "border-width": 2,
+        "border-color": "#7B93C7",
+        "radius": 80,
+        "node-padding": 5,
+        "node-margin": 2,
+        "outside-position": "auto",
+        "node-icon-image": "",
+        "node-background-image": "",
+        "icon-position": "inside",
+        "icon-size": 64,
+        "caption-position": "inside",
+        "caption-max-width": 200,
+        "caption-color": "#1F2937",
+        "caption-font-size": 20,
+        "caption-font-weight": "normal",
+        "label-position": "inside",
+        "label-display": "pill",
+        "label-color": "#1F2937",
+        "label-background-color": "#E8EEF9",
+        "label-border-color": "#7B93C7",
+        "label-border-width": 1,
+        "label-font-size": 14,
+        "label-padding": 4,
+        "label-margin": 4,
+        "directionality": "directed",
+        "detail-position": "inline",
+        "detail-orientation": "parallel",
+        "arrow-width": 2,
+        "arrow-color": "#8A93A6",
+        "margin-start": 4,
+        "margin-end": 4,
+        "margin-peer": 20,
+        "attachment-start": "normal",
+        "attachment-end": "normal",
+        "relationship-icon-image": "",
+        "type-color": "#4B5563",
+        "type-background-color": "#FFFFFF",
+        "type-border-color": "#7B93C7",
+        "type-border-width": 0,
+        "type-font-size": 16,
+        "type-padding": 5,
+        "property-position": "outside",
+        "property-alignment": "colon",
+        "property-color": "#1F2937",
+        "property-font-size": 16,
+        "property-font-weight": "normal"
+      },
+      // Invented sample data
+      "nodes": [
+        {
+          "id": "n0",
+          "layer": "ontology",
+          "position": {"x": 0, "y": 0},
+          "caption": "Book",
+          "style": {},
+          "labels": [],
+          "properties": {"title": "xsd:string", "year": "xsd:gYear"}
+        },
+        {
+          "id": "n1",
+          "layer": "ontology",
+          "position": {"x": 260, "y": 0},
+          "caption": "Author",
+          "style": {},
+          "labels": [],
+          "properties": {}
+        },
+        {
+          "id": "n2",
+          "layer": "assets",
+          "position": {"x": 130, "y": 240},
+          "caption": "Dune",
+          "style": {},
+          "labels": [],
+          "properties": {}
+        }
+      ],
+      "relationships": [
+        {
+          "id": "n0",
+          "type": "writtenBy",
+          "style": {},
+          "properties": {},
+          "fromId": "n0",
+          "toId": "n1"
+        },
+        {
+          "id": "n1",
+          "type": "rdf:type",
+          "style": {},
+          "properties": {},
+          "fromId": "n2",
+          "toId": "n0"
+        }
+      ]
+    }
   }
 ]

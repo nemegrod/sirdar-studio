@@ -16,6 +16,8 @@ import {windowLocationHashMiddleware} from "./middlewares/windowLocationHashMidd
 import {windowResized} from "./actions/applicationLayout";
 import {initRecentStorage, recentStorageMiddleware} from "./middlewares/recentStorageMiddleware";
 import {imageCacheMiddleware} from "./middlewares/imageCacheMiddleware";
+import {fontsLoaded} from "./actions/fonts";
+import {selectableFonts} from "./model/fonts";
 
 import './styles.css'
 
@@ -37,6 +39,15 @@ const store = createStore(
 )
 store.dispatch(windowResized(window.innerWidth, window.innerHeight))
 store.dispatch(initRecentStorage(store.getState()))
+// Only the fonts of the canvas change what is measured. The interface loads its
+// own while a node is edited, and a rebuild then would move the caret.
+const canvasFonts = selectableFonts.map(({fontFamily}) => fontFamily)
+document.fonts?.addEventListener('loadingdone', (event) => {
+  const {fontfaces} = event as FontFaceSetLoadEvent
+  if (fontfaces.some(face => canvasFonts.includes(face.family.replace(/"/g, '')))) {
+    store.dispatch(fontsLoaded() as any)
+  }
+})
 
 
 const root = ReactDOM.createRoot(

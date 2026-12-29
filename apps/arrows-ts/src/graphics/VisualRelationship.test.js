@@ -1,4 +1,5 @@
 import { emptyGraph } from '../model/Graph';
+import { NodeShape } from '../model/NodeShape';
 import { LPG, RDF } from '../model/rdf/notation';
 import { constructGraphFromFile } from '../storage/constructGraphFromFile';
 import { relationshipArrowDimensions } from './arrowDimensions';
@@ -10,7 +11,7 @@ const shownText = (graph) => {
   const [relationship] = graph.relationships;
   const end = (id) => ({
     node: graph.nodes.find((n) => n.id === id),
-    radius: 50,
+    shape: NodeShape.circle(50),
   });
   const resolved = {
     ...relationship,

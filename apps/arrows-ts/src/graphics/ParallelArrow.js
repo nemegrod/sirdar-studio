@@ -4,16 +4,18 @@ import {getDistanceToLine} from "./utils/geometryUtils";
 import arrowHead, {strokeShaftAndHead} from "./arrowHead";
 
 export class ParallelArrow {
-  constructor(startCentre, endCentre, startRadius, endRadius, startDeflection, endDeflection, displacement, arcRadius, dimensions) {
+  constructor(startCentre, endCentre, startReach, endReach, startDeflection, endDeflection, displacement, arcRadius, dimensions) {
     const interNodeVector = endCentre.vectorFrom(startCentre);
     this.centreDistance = interNodeVector.distance()
 
     this.displacement = displacement
     this.startCentre = startCentre
     this.endCentre = endCentre
+    this.angle = interNodeVector.angle()
+    const startRadius = startReach(this.angle + startDeflection)
+    const endRadius = endReach(this.angle + Math.PI - endDeflection)
     this.startRadius = startRadius
     this.endRadius = endRadius
-    this.angle = interNodeVector.angle()
     this.midShaft = this.centreDistance / 2
     this.arcRadius = arcRadius
     this.dimensions = dimensions

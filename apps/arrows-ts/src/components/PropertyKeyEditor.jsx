@@ -40,7 +40,8 @@ export class PropertyKeyEditor extends Component {
           background: 'transparent',
           textAlign: 'right',
           ...this.props.font,
-          lineHeight: 1.2
+          lineHeight: 1.2,
+          ...this.props.fieldStyle
         }}
       >
       </input>

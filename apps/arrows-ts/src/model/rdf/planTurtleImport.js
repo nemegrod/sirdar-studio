@@ -1,6 +1,6 @@
 import { Point } from '../Point';
-import { validate } from '../styling';
 import { withClassStyles } from './classStyle';
+import { nodeShape } from './classTable';
 import {
   addDomainRanges,
   disagreements,
@@ -407,20 +407,16 @@ const writeLiteral = (literal, plainDatatype, names, rdfPart) => {
   return name !== null && isSame(value) ? value : null;
 };
 
-// The drawn radius of every node, in both layers, by id
-export const nodeRadii = (graph) =>
-  new Map(
-    withClassStyles(graph).nodes.map((node) => {
-      const valueOf = (key) =>
-        Number(
-          validate(
-            key,
-            Object.hasOwn(node.style, key) ? node.style[key] : graph.style[key]
-          )
-        );
-      return [node.id, valueOf('radius') + valueOf('border-width')];
-    })
+// The radius of the circle that encloses every drawn node, in both layers, by id
+export const nodeRadii = (graph) => {
+  const styledGraph = withClassStyles(graph);
+  return new Map(
+    styledGraph.nodes.map((node) => [
+      node.id,
+      nodeShape(node, styledGraph).radius,
+    ])
   );
+};
 
 // Places the new nodes in a grid to the right of all others, in the order in
 // which they are reached along the arrows

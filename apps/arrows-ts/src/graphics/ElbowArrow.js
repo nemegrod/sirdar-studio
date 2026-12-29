@@ -5,17 +5,17 @@ import {SeekAndDestroy} from "./SeekAndDestroy";
 import {normaliseAngle} from "./utils/angles";
 
 export class ElbowArrow {
-  constructor(startCentre, endCentre, startRadius, endRadius, startAttachment, endAttachment, dimensions) {
+  constructor(startCentre, endCentre, startReach, endReach, startAttachment, endAttachment, dimensions) {
     this.dimensions = dimensions
     const fixedEnd = (startAttachment && startAttachment.attachment.name !== 'normal') ? 'start' : 'end'
     const fixedAttachment = fixedEnd === 'start' ? startAttachment : endAttachment
     const arcRadius = 40 + fixedAttachment.radiusOrdinal * 10
     const fixedCentre = fixedEnd === 'start' ? startCentre : endCentre
     const normalCentre = fixedEnd === 'end' ? startCentre : endCentre
-    const fixedRadius = fixedEnd === 'start' ? startRadius : endRadius + dimensions.headHeight - dimensions.chinHeight
-    const fixedDivergeRadius = fixedEnd === 'start' ? startRadius + startAttachment.minNormalDistance : endRadius + Math.max(endAttachment.minNormalDistance, dimensions.headHeight - dimensions.chinHeight)
-    const normalRadius = fixedEnd === 'end' ? startRadius : endRadius + dimensions.headHeight - dimensions.chinHeight
     const fixedAttachAngle = fixedAttachment.attachment.angle
+    const fixedReach = fixedEnd === 'start' ? startReach(fixedAttachAngle) : endReach(fixedAttachAngle)
+    const fixedRadius = fixedEnd === 'start' ? fixedReach : fixedReach + dimensions.headHeight - dimensions.chinHeight
+    const fixedDivergeRadius = fixedEnd === 'start' ? fixedReach + startAttachment.minNormalDistance : fixedReach + Math.max(endAttachment.minNormalDistance, dimensions.headHeight - dimensions.chinHeight)
     const offset = (fixedAttachment.ordinal - (fixedAttachment.total - 1) / 2) * 10
     const fixedAttach = fixedCentre.translate(new Vector(fixedRadius, offset).rotate(fixedAttachAngle))
     const fixedDiverge = fixedCentre.translate(new Vector(fixedDivergeRadius, offset).rotate(fixedAttachAngle))
@@ -27,6 +27,7 @@ export class ElbowArrow {
     const d = arcRadius * Math.tan(theta / 2)
     const control = fixedAttach.translate(new Vector(d, 0).rotate(fixedAttachAngle))
     const normalAttachAngle = control.vectorFrom(normalCentre).angle()
+    const normalRadius = fixedEnd === 'end' ? startReach(normalAttachAngle) : endReach(normalAttachAngle) + dimensions.headHeight - dimensions.chinHeight
     const normalAttach = normalCentre.translate(new Vector(normalRadius, 0).rotate(normalAttachAngle))
 
     const path = new SeekAndDestroy(fixedAttach, fixedAttachAngle, normalAttach, normaliseAngle(normalAttachAngle + Math.PI))

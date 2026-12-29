@@ -43,8 +43,8 @@ const mapDispatchToProps = dispatch => {
     onStyleCustomize: () => {
       dispatch(styleCustomize())
     },
-    onApplyTheme: (style) => {
-      dispatch(setGraphStyles(style))
+    onApplyTheme: (style, classTables) => {
+      dispatch(setGraphStyles(style, classTables))
     }
   }
 }

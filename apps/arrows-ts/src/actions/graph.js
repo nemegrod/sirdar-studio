@@ -4,7 +4,6 @@ import {average, Point} from "../model/Point";
 import {Vector} from "../model/Vector";
 import {calculateBoundingBox} from "../graphics/utils/geometryUtils";
 import {getPresentGraph, getShownGraph, getVisualGraph} from "../selectors";
-import {getStyleSelector} from "../selectors/style";
 import {
   nodeSelected,
   selectedNodeIdMap, selectedNodeIds, selectedNodes,
@@ -23,6 +22,7 @@ import {Guides} from "../model/guides/guides";
 import {isRdf} from "../model/rdf/notation";
 import {isTypeArrow, ONTOLOGY} from "../model/rdf/layers";
 import {withClassStyles} from "../model/rdf/classStyle";
+import {nodeShape} from "../model/rdf/classTable";
 import {withImportedContent} from "../model/rdf/importedContent";
 import {hiddenDeletedWith} from "../model/rdf/hidden";
 import {withoutUntouched} from "../model/rdf/nodeNames";
@@ -50,13 +50,24 @@ const positionInView = (state) => {
   const {width, height} = computeCanvasSize(applicationLayout)
   const topLeft = viewTransformation.inverse(new Point(canvasPadding, canvasPadding))
   const bottomRight = viewTransformation.inverse(new Point(width - canvasPadding, height - canvasPadding))
-  const styleOfNewNode = key => getStyleSelector({}, key)(getPresentGraph(state))
+  const newNode = {...activeLayer(state), properties: {}, style: {}}
 
   return placeInView({
     nodes: Object.values(getVisualGraph(state).nodes),
-    radius: styleOfNewNode('radius') + styleOfNewNode('border-width'),
+    shape: nodeShape(newNode, getPresentGraph(state)),
     area: new BoundingBox(topLeft.x, bottomRight.x, topLeft.y, bottomRight.y)
   })
+}
+
+// The nearest place along the axis where the new node lies 20 clear of every other
+const beyondShapes = (graph, newNode, dimension) => {
+  const half = (node, styledGraph) => {
+    const shape = nodeShape(node, styledGraph)
+    return dimension === 'x' ? shape.halfWidth : shape.halfHeight
+  }
+  const styledGraph = withClassStyles(graph)
+  const outermost = Math.max(...styledGraph.nodes.map(node => node.position[dimension] + half(node, styledGraph)))
+  return outermost + 20 + half(newNode, graph)
 }
 
 export const createNode = () => (dispatch, getState) => {
@@ -79,6 +90,14 @@ export const createNode = () => (dispatch, getState) => {
     }).sort((a, b) => b.spread - a.spread)
     newNodePosition[ranges[0].dimension] = ranges[0].min
     newNodePosition[ranges[1].dimension] = ranges[1].max + defaultRelationshipLength + defaultNodeRadius * 2
+    if (isRdf(graph) && graph.rdf.classTables) {
+      // A table with many rows reaches further than the fixed distance
+      const dimension = ranges[1].dimension
+      newNodePosition[dimension] = Math.max(
+        newNodePosition[dimension],
+        beyondShapes(graph, {...activeLayer(getState()), properties: {}, style: {}}, dimension)
+      )
+    }
   }
 
   dispatch({
@@ -408,7 +427,7 @@ export const tryMoveNode = ({ nodeId, oldMousePosition, newMousePosition, forced
     let guides = new Guides()
     let newPosition = naturalPosition
     if (snaps.snapped) {
-      guides = new Guides(snaps.guidelines, naturalPosition, visualNode.radius)
+      guides = new Guides(snaps.guidelines, naturalPosition, visualNode.shape)
       newPosition = snaps.snappedPosition
     }
     const delta = newPosition.vectorFrom(activelyMovedNode.position)
@@ -611,10 +630,11 @@ export const setGraphStyle = (key, value) => ({
   value
 })
 
-export const setGraphStyles = (style) => ({
+export const setGraphStyles = (style, classTables) => ({
   category: 'GRAPH',
   type: 'SET_GRAPH_STYLES',
-  style
+  style,
+  classTables
 })
 
 export const setRelationshipType = (selection, relationshipType) => ({

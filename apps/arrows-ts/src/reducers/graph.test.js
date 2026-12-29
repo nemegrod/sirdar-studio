@@ -17,6 +17,7 @@ import {
   reverseRelationships,
   setArrowsProperty,
   setBaseIri,
+  setGraphStyles,
   setNodeCaption,
   setObjectProperty,
   setPrefix,
@@ -559,5 +560,34 @@ describe('a new diagram (FR-037)', () => {
     open(constructGraphFromFile(older).graph);
     expect(present().nodes).toEqual([]);
     expect(store.getState().selection.entities).toEqual([]);
+  });
+});
+
+describe('the table theme (FR-043, LLD 5.15)', () => {
+  it('sets rdf.classTables, another theme removes it, and undo brings it back', () => {
+    open(rdfGraph);
+    store.dispatch(setGraphStyles({ radius: 80 }, true));
+    const tables = present();
+    expect(tables.rdf.classTables).toBe(true);
+    expect(tables.style.radius).toEqual(80);
+    expect(tables.nodes).toBe(rdfGraph.nodes);
+    expect(tables.relationships).toBe(rdfGraph.relationships);
+    expect(steps()).toEqual(1);
+
+    store.dispatch(setGraphStyles({ radius: 50 }, false));
+    expect(present().rdf).not.toHaveProperty('classTables');
+    expect(present().nodes).toBe(rdfGraph.nodes);
+    expect(present().relationships).toBe(rdfGraph.relationships);
+    store.dispatch(undo());
+    expect(present()).toBe(tables);
+    store.dispatch(undo());
+    expect(present()).toBe(rdfGraph);
+  });
+
+  it('gives an LPG diagram no rdf', () => {
+    open(lpgGraph);
+    store.dispatch(setGraphStyles({ radius: 80 }, true));
+    expect(present().style.radius).toEqual(80);
+    expect(present()).not.toHaveProperty('rdf');
   });
 });

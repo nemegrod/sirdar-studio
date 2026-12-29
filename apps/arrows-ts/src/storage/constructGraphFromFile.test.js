@@ -518,3 +518,11 @@ describe('names and labels of nodes', () => {
     expect(roundTrip(faulty)).toEqual(expected);
   });
 });
+
+it('keeps classTables of an RDF diagram over save and reload, and gives an LPG diagram no such field (FR-043)', () => {
+  const data = rdfGraph();
+  data.rdf.classTables = true;
+  expect(roundTrip(data).rdf.classTables).toBe(true);
+  expect(roundTrip(rdfGraph()).rdf).not.toHaveProperty('classTables');
+  expect(roundTrip(storedGraph())).not.toHaveProperty('rdf');
+});

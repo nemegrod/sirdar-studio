@@ -1,8 +1,8 @@
 /*
  * Collection of graph-embellishments that help the user to understanding snapping behaviour
  */
-import {drawDashedCircle, drawSolidRectangle, drawDashedLine} from "./canvasRenderer";
-import { Point } from "../model/Point";
+import {drawDashedCircle, drawSolidRectangle, drawDashedLine, drawShape} from "./canvasRenderer";
+import { originPoint, Point } from "../model/Point";
 import {Vector} from "../model/Vector";
 import {grey, red, selectionHandle} from "../model/colors";
 import {handleSize} from "./TransformationHandles";
@@ -60,8 +60,12 @@ export class VisualGuides {
     if (this.guides.naturalPosition) {
       const transform = (position) => displayOptions.viewTransformation.transform(position)
       const transformedPosition = transform(this.guides.naturalPosition)
+      ctx.save()
+      ctx.translate(...transformedPosition.xy)
+      ctx.scale(displayOptions.viewTransformation.scale)
       ctx.fillStyle = this.actualPositionColor
-      ctx.circle(transformedPosition.x, transformedPosition.y, this.guides.naturalRadius * displayOptions.viewTransformation.scale, true, false)
+      drawShape(ctx, this.guides.naturalShape, originPoint)
+      ctx.restore()
     }
   }
 }
