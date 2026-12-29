@@ -15,6 +15,8 @@ import { getPresentGraph } from '../../selectors';
 import { constructGraphFromFile } from '../../storage/constructGraphFromFile';
 import { readTurtleFor } from '../../storage/readTurtle';
 import { emptyGraph } from '../Graph';
+import { Vector } from '../Vector';
+import { nodeShape } from './classTable';
 import { RDF as RDF_NOTATION } from './notation';
 import { iriText } from './nodeNames';
 import { planTurtleImport } from './planTurtleImport';
@@ -892,6 +894,52 @@ describe('import only adds (FR-021(e), FR-025)', () => {
 
     s.dispatch(undo());
     expect(current(s)).toBe(before);
+  });
+
+  it('places classes drawn as tables clear of each other', () => {
+    const empty = emptyGraph(RDF_NOTATION);
+    const s = store(empty);
+    // The setting of the table theme
+    const graph = {
+      ...current(s),
+      rdf: { ...current(s).rdf, classTables: true },
+    };
+    const text =
+      header +
+      ['A', 'B', 'C', 'D', 'E']
+        .map(
+          (name, i) =>
+            `:${name} a owl:Class .\n` +
+            Array.from(
+              { length: 3 * i },
+              (_, j) =>
+                `:${name}p${j} a owl:DatatypeProperty ; rdfs:domain :${name} ; rdfs:range xsd:string .\n`
+            ).join('')
+        )
+        .join('');
+    const { nodes, rdf } = planTurtleImport(graph, readTurtleFor(graph, text));
+    const planned = { ...graph, nodes, rdf };
+    const shapes = nodes.map((n) => nodeShape(n, planned));
+    expect(shapes).toHaveLength(5);
+    // High enough that circles of the width would not keep the tables apart
+    expect(
+      Math.max(...shapes.map(({ halfHeight }) => halfHeight))
+    ).toBeGreaterThan(2 * shapes[0].halfWidth);
+    nodes.forEach((a, i) =>
+      nodes
+        .slice(i + 1)
+        .forEach((b, j) =>
+          expect(
+            shapes[i].distance(
+              new Vector(
+                b.position.x - a.position.x,
+                b.position.y - a.position.y
+              ),
+              shapes[i + 1 + j]
+            )
+          ).toBeGreaterThan(0)
+        )
+    );
   });
 
   it('keeps every statement of the file and of the diagram', () => {

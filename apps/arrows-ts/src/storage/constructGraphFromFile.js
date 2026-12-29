@@ -83,7 +83,7 @@ const readDomainRange = (entries, nodeIds) => entries
   .filter(({statements}) => statements.length > 0)
 
 const readRdf = ({
-  baseIri = defaultBaseIri, prefixes, objectProperties, followsClassStyle, nodeLabels, hidden, domainRange
+  baseIri = defaultBaseIri, prefixes, objectProperties, followsClassStyle, nodeLabels, classTables, hidden, domainRange
 }, nodeIds) => {
   if (validateNamespace(baseIri)) {
     throw new ImportRefusal('bad-base', {iri: baseIri})
@@ -102,7 +102,8 @@ const readRdf = ({
         inverseOf: asText(entry.inverseOf)
       })),
     ...(followsClassStyle === true && {followsClassStyle}),
-    ...(nodeLabels === true && {nodeLabels})
+    ...(nodeLabels === true && {nodeLabels}),
+    ...(classTables === true && {classTables})
   }, {
     hidden: readHidden(asList(hidden), nodeIds),
     domainRange: readDomainRange(asList(domainRange), nodeIds)

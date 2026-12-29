@@ -18,7 +18,8 @@ export default function dragging(state = {
         sourceNodeId: action.sourceNodeId,
         secondarySourceNodeIds: action.secondarySourceNodeIds,
         targetNodeIds: action.targetNodeIds,
-        newNodePosition: action.position
+        newNodePosition: action.position,
+        newNodeShape: action.newNodeShape
       }
     case 'DEACTIVATE_RING':
     case 'END_DRAG':

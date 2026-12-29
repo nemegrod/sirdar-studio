@@ -1,3 +1,4 @@
+import { withClassTables } from './classTable';
 import { nameToIri } from './names';
 import { isEmptyDiagram } from './nodeNames';
 import { maxTurtleBytes, numberText } from './turtleText';
@@ -87,7 +88,8 @@ export const checkImport = (present, imported) => {
   }
   return {
     rdf: isEmptyDiagram(present)
-      ? imported.rdf
+      ? // As the style, the tables stay those of the open diagram
+        withClassTables(imported.rdf, present.rdf.classTables)
       : mergeRdf(present.rdf, imported.rdf),
   };
 };

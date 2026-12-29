@@ -6,6 +6,14 @@ export const adaptForBackground = (color, style) => {
   return adapt(color, backgroundColor)
 }
 
+// `share` of the first colour and the rest of the other, per channel
+export const mixColors = (color, other, share) => {
+  const otherComponents = components(other)
+  return new ColorVector(components(color).map(
+    (component, i) => Math.round(share * component + (1 - share) * otherComponents[i])
+  )).toString()
+}
+
 const adapt = (() => {
   const factory = (colorString, backgroundColorString) => {
     const color = parse(colorString)

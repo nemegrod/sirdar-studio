@@ -20,7 +20,7 @@ export default class GeneralInspector extends Component {
 
     const styleContent = styleMode === 'customize' ?
       <GeneralStyling graph={graph} onSaveGraphStyle={onSaveGraphStyle} cachedImages={cachedImages}/> :
-      <ThemeCards onApplyTheme={onApplyTheme}/>
+      <ThemeCards rdf={rdf} onApplyTheme={onApplyTheme}/>
 
     return (
       <React.Fragment>

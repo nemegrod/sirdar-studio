@@ -75,9 +75,10 @@ export class StraightArrow {
   }
 }
 
-export const normalStraightArrow = (startCentre, endCentre, startRadius, endRadius, dimensions) => {
+export const normalStraightArrow = (startCentre, endCentre, startReach, endReach, dimensions) => {
   const interNodeVector = endCentre.vectorFrom(startCentre)
-  const startAttach = new Point(startRadius, 0)
-  const endAttach = new Point(interNodeVector.distance() - endRadius, 0)
+  const angle = interNodeVector.angle()
+  const startAttach = new Point(startReach(angle), 0)
+  const endAttach = new Point(interNodeVector.distance() - endReach(angle + Math.PI), 0)
   return new StraightArrow(startCentre, endCentre, startAttach, endAttach, dimensions)
 }

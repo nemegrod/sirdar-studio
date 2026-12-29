@@ -4,7 +4,9 @@ import BoundingBox from "./utils/BoundingBox";
 import {perpendicular} from "./utils/angles";
 
 export class BalloonArrow {
-  constructor(nodeCentre, nodeRadius, angle, separation, length, arcRadius, dimensions) {
+  constructor(nodeCentre, reach, angle, separation, length, arcRadius, dimensions) {
+    const nodeRadius = reach(angle)
+
     this.nodeCentre = nodeCentre
     this.nodeRadius = nodeRadius
     this.angle = angle
@@ -15,8 +17,9 @@ export class BalloonArrow {
     this.displacement = separation / 2
     this.deflection = (this.displacement * 0.6) / nodeRadius
 
-    this.startAttach = new Point(nodeRadius, 0).rotate(-this.deflection)
-    this.endShaft = new Point(nodeRadius + dimensions.headHeight - dimensions.chinHeight, 0).rotate(this.deflection)
+    this.endRadius = reach(angle + this.deflection)
+    this.startAttach = new Point(reach(angle - this.deflection), 0).rotate(-this.deflection)
+    this.endShaft = new Point(this.endRadius + dimensions.headHeight - dimensions.chinHeight, 0).rotate(this.deflection)
 
     this.control = this.startAttach.x * this.displacement / -this.startAttach.y
   }
@@ -37,7 +40,7 @@ export class BalloonArrow {
     this.path(ctx)
     strokeShaftAndHead(ctx, this.dimensions, () => {
       ctx.rotate(Math.PI + this.deflection)
-      ctx.translate(-this.nodeRadius, 0)
+      ctx.translate(-this.endRadius, 0)
     })
     ctx.restore()
   }
@@ -55,7 +58,7 @@ export class BalloonArrow {
     ctx.stroke()
     if (this.dimensions.hasArrowHead) {
       ctx.rotate(Math.PI + this.deflection)
-      ctx.translate(-this.nodeRadius, 0)
+      ctx.translate(-this.endRadius, 0)
       ctx.lineWidth = indicatorWidth
       ctx.lineJoin = 'round'
       arrowHead(ctx, this.dimensions.headHeight, this.dimensions.chinHeight, this.dimensions.headWidth, false, true)

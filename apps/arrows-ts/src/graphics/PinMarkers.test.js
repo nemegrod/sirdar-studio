@@ -1,13 +1,15 @@
+import { NodeShape } from '../model/NodeShape';
 import { Point } from '../model/Point';
 import { Vector } from '../model/Vector';
 import { ViewTransformation } from '../state/ViewTransformation';
 import { PinMarkers } from './PinMarkers';
 
+const shape = NodeShape.circle(50);
 const visualGraph = {
   style: { 'background-color': '#ffffff' },
   nodes: {
-    n0: { id: 'n0', position: new Point(0, 0), radius: 50 },
-    n1: { id: 'n1', position: new Point(40, -40), radius: 50 },
+    n0: { id: 'n0', position: new Point(0, 0), shape },
+    n1: { id: 'n1', position: new Point(40, -40), shape },
   },
 };
 const corner = 50 * Math.SQRT1_2;

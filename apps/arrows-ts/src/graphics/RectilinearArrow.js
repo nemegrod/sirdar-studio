@@ -4,11 +4,16 @@ import {SeekAndDestroy} from "./SeekAndDestroy";
 import {normaliseAngle} from "./utils/angles";
 
 export class RectilinearArrow {
-  constructor(startCentre, endCentre, startRadius, endRadius, startAttachment, endAttachment, dimensions) {
+  constructor(startCentre, endCentre, startReach, endReach, startAttachment, endAttachment, dimensions) {
     this.dimensions = dimensions
     const arcRadius = startAttachment.total > endAttachment.total ? computeArcRadius(startAttachment) : computeArcRadius(endAttachment)
     const startAttachAngle = startAttachment.attachment.angle
     const endAttachAngle = endAttachment.attachment.angle
+    const startRadius = startReach(startAttachAngle)
+    const endRadius = endReach(endAttachAngle)
+    // How far the nodes extend across those directions, for a path that goes round them
+    const startAcross = startReach(startAttachAngle + Math.PI / 2)
+    const endAcross = endReach(endAttachAngle + Math.PI / 2)
     const startOffset = (startAttachment.ordinal - (startAttachment.total - 1) / 2) * 10;
     const endOffset = (endAttachment.ordinal - (endAttachment.total - 1) / 2) * 10
     const endShaftRadius = endRadius + this.dimensions.headHeight - this.dimensions.chinHeight
@@ -39,7 +44,7 @@ export class RectilinearArrow {
           }
         } else {
           this.shaft.forwardToWaypoint(startNormalDistance, this.shaft.rightAngleTowardsEnd, arcRadius)
-          const distance = Math.max(startNormalDistance + startRadius, this.shaft.endRelative.x + endRadius + arcRadius)
+          const distance = Math.max(startNormalDistance + startAcross, this.shaft.endRelative.x + endAcross + arcRadius)
           this.shaft.forwardToWaypoint(distance, this.shaft.rightAngleTowardsEnd, arcRadius)
           this.shaft.forwardToWaypoint(this.shaft.endRelative.x + endNormalDistance, this.shaft.rightAngleTowardsEnd, arcRadius)
           this.shaft.forwardToWaypoint(this.shaft.endRelative.x, this.shaft.rightAngleTowardsEnd, arcRadius)
@@ -51,7 +56,7 @@ export class RectilinearArrow {
       case 90:
         if (this.shaft.endRelative.x > 0) {
           if (this.shaft.endDirectionRelative * this.shaft.endRelative.y < 0) {
-            this.shaft.forwardToWaypoint(this.shaft.endRelative.x - endRadius - arcRadius, this.shaft.rightAngleTowardsEnd, arcRadius)
+            this.shaft.forwardToWaypoint(this.shaft.endRelative.x - endAcross - arcRadius, this.shaft.rightAngleTowardsEnd, arcRadius)
             this.shaft.forwardToWaypoint(this.shaft.endRelative.x + arcRadius, this.shaft.rightAngleTowardsEnd, arcRadius)
           }
           this.shaft.forwardToWaypoint(this.shaft.endRelative.x, this.shaft.rightAngleTowardsEnd, arcRadius)
@@ -74,7 +79,7 @@ export class RectilinearArrow {
           longestSegmentIndex = 1
         } else {
           this.shaft.forwardToWaypoint(arcRadius, this.shaft.rightAngleTowardsEnd, arcRadius)
-          this.shaft.forwardToWaypoint(arcRadius + startRadius, this.shaft.rightAngleTowardsEnd, arcRadius)
+          this.shaft.forwardToWaypoint(arcRadius + startAcross, this.shaft.rightAngleTowardsEnd, arcRadius)
           this.shaft.forwardToWaypoint(this.shaft.endRelative.x - arcRadius, this.shaft.rightAngleTowardsEnd, arcRadius)
           this.shaft.forwardToWaypoint(this.shaft.endRelative.x, this.shaft.rightAngleTowardsEnd, arcRadius)
 

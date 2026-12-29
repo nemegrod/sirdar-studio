@@ -1,4 +1,5 @@
 import {getStyleSelector} from "../../selectors/style";
+import {nodeShape} from "../../model/rdf/classTable";
 
 export const calculateBoundingBox = (nodes, graph, scale = 1) => {
   if (nodes.length === 0) {
@@ -6,12 +7,17 @@ export const calculateBoundingBox = (nodes, graph, scale = 1) => {
   }
 
   const getPosition = node => node.position.scale(scale)
-  const radius = node => getStyleSelector(node, 'radius')(graph) * scale
+  // Without the border
+  const extent = node => {
+    const borderWidth = Number(getStyleSelector(node, 'border-width')(graph))
+    const { halfWidth, halfHeight } = nodeShape(node, graph).grow(-borderWidth)
+    return { x: halfWidth * scale, y: halfHeight * scale }
+  }
 
-  const left = Math.min(...nodes.map(node => getPosition(node).x - radius(node)))
-  const right = Math.max(...nodes.map(node => getPosition(node).x + radius(node)))
-  const top = Math.min(...nodes.map(node => getPosition(node).y - radius(node)))
-  const bottom = Math.max(...nodes.map(node => getPosition(node).y + radius(node)))
+  const left = Math.min(...nodes.map(node => getPosition(node).x - extent(node).x))
+  const right = Math.max(...nodes.map(node => getPosition(node).x + extent(node).x))
+  const top = Math.min(...nodes.map(node => getPosition(node).y - extent(node).y))
+  const bottom = Math.max(...nodes.map(node => getPosition(node).y + extent(node).y))
 
   return { left, right, top, bottom }
 }

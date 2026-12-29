@@ -14,6 +14,7 @@ import {mergeProperties, renameWithoutLoss } from "../model/rdf/nodeProperties";
 import {followKey} from "../model/rdf/classStyle";
 import {withoutDeleted} from "../model/rdf/domainRange";
 import {deleteHiddenWith, hiddenAbout, mapNodeIds, withContent} from "../model/rdf/hidden";
+import {withClassTables} from "../model/rdf/classTable";
 
 const layerOfNewNode = (graph, layer) => isRdf(graph) ? {layer: layer || ONTOLOGY} : {}
 
@@ -274,7 +275,8 @@ const changeGraph = (state, action) => {
       }
       return {
         ...state,
-        style: graphStyle
+        style: graphStyle,
+        ...(isRdf(state) && {rdf: withClassTables(state.rdf, action.classTables)})
       }
     }
 

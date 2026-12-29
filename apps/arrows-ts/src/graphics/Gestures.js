@@ -1,4 +1,4 @@
-import {drawPolygon} from "./canvasRenderer";
+import {drawPolygon, drawShape} from "./canvasRenderer";
 import {ringMargin} from "./constants";
 import {black, blueGreen, purple} from "../model/colors";
 import {BalloonArrow} from "./BalloonArrow";
@@ -45,46 +45,48 @@ export default class Gestures {
 
     const drawNewNodeAndRelationship = (sourceNodeId, targetNodeId, newNodeNaturalPosition) => {
       const sourceNode = visualGraph.nodes[sourceNodeId]
-      let newNodeRadius = visualGraph.graph.style.radius
+      let newNodeShape = dragToCreate.newNodeShape
       if (sourceNode) {
-        const sourceNodeRadius = sourceNode.radius
-        const outerRadius = sourceNodeRadius + ringMargin
+        const sourceShape = sourceNode.shape
+        const outerShape = sourceShape.grow(ringMargin)
         const sourceNodePosition = sourceNode.position
 
         const targetNode = visualGraph.nodes[targetNodeId]
         if (targetNode) {
-          newNodeRadius = targetNode.radius
+          newNodeShape = targetNode.shape
         }
 
         if (newNodeNaturalPosition) {
           const delta = newNodeNaturalPosition.vectorFrom(sourceNodePosition)
           let newNodePosition = sourceNodePosition
-          if (delta.distance() < outerRadius) {
-            newNodeRadius = outerRadius
+          const distance = sourceShape.distance(delta)
+          if (distance < ringMargin) {
+            newNodeShape = outerShape
           } else {
-            if (delta.distance() - sourceNodeRadius < newNodeRadius) {
-              const ratio = (delta.distance() - sourceNodeRadius) / newNodeRadius
+            if (distance < newNodeShape.radius) {
+              const ratio = distance / newNodeShape.radius
               newNodePosition = sourceNodePosition.translate(delta.scale(ratio))
-              newNodeRadius = (1 - ratio) * outerRadius + ratio * newNodeRadius
+              newNodeShape = outerShape.towards(newNodeShape, ratio)
             } else {
               newNodePosition = newNodeNaturalPosition
             }
           }
 
           ctx.fillStyle = this.newEntityColor
-          ctx.circle(newNodePosition.x, newNodePosition.y, newNodeRadius, true, false)
+          drawShape(ctx, newNodeShape, newNodePosition)
 
           const dimensions = { arrowWidth: 4, hasArrowHead: true, headWidth: 16, headHeight: 24, chinHeight:2.4, arrowColor: this.newEntityColor }
+          const newNodeReach = angle => newNodeShape.reach(angle)
           if (targetNode && sourceNode === targetNode) {
-            const arrow = new BalloonArrow(sourceNodePosition, newNodeRadius, 0,44, 256, 40, dimensions)
+            const arrow = new BalloonArrow(sourceNodePosition, newNodeReach, 0,44, 256, 40, dimensions)
             arrow.draw(ctx)
           } else {
-            const arrow = normalStraightArrow(sourceNodePosition, newNodePosition, sourceNodeRadius, newNodeRadius, dimensions)
+            const arrow = normalStraightArrow(sourceNodePosition, newNodePosition, angle => sourceShape.reach(angle), newNodeReach, dimensions)
             arrow.draw(ctx)
           }
         } else {
           ctx.fillStyle = this.ringReadyColor
-          ctx.circle(sourceNodePosition.x, sourceNodePosition.y, outerRadius, true, false)
+          drawShape(ctx, outerShape, sourceNodePosition)
         }
       }
     }

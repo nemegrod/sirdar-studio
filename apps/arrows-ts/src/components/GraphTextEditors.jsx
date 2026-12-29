@@ -3,6 +3,7 @@ import {CaptionEditor} from "./CaptionEditor";
 import {RelationshipTypeEditor} from "./RelationshipTypeEditor";
 import {PropertiesEditor} from "./PropertiesEditor";
 import {LabelsEditor} from "./LabelsEditor";
+import {ClassTableEditors} from "./ClassTableEditors";
 import {getStyleSelector} from "../selectors/style";
 import {NodeCaptionFillNode} from "../graphics/NodeCaptionFillNode";
 import {NodeCaptionOutsideNode} from "../graphics/NodeCaptionOutsideNode";
@@ -34,6 +35,24 @@ export class GraphTextEditors extends Component {
     switch (entity.entityType) {
       case 'node':
         const visualNode = this.props.visualGraph.nodes[entity.id]
+        // A class drawn as a table has its own fields, one for each text (UX-T5)
+        if (visualNode.background.fields) {
+          return (
+            <div style={{
+              transform: visualNode.position.vectorFromOrigin().asCSSTransform()
+            }}>
+              <ClassTableEditors
+                key={'table-' + visualNode.id}
+                visualNode={visualNode}
+                selection={this.props.selection}
+                onSetNodeCaption={this.props.onSetNodeCaption}
+                onSetPropertyKey={this.props.onSetPropertyKey}
+                onSetPropertyValue={this.props.onSetPropertyValue}
+                onKeyDown={this.handleKeyDown}
+              />
+            </div>
+          )
+        }
         let insideComponents = visualNode.insideComponents
         let outsideComponents = visualNode.outsideComponents
         if (insideComponents.isEmpty(editableComponentFilter) && outsideComponents.isEmpty(editableComponentFilter)) {

@@ -18,6 +18,8 @@ import {Vector} from "../model/Vector";
 import {ComponentStack} from "./ComponentStack";
 import {isRdf} from "../model/rdf/notation";
 import {ONTOLOGY} from "../model/rdf/layers";
+import {isClassTable, nodeShape} from "../model/rdf/classTable";
+import {ClassTable} from "./ClassTable";
 
 const automaticOrientation = (node, graph) => {
   const neighbourObstacles = neighbourPositions(node, graph).map(position => {
@@ -37,8 +39,22 @@ export default class VisualNode {
     const style = styleAttribute => getStyleSelector(node, styleAttribute)(graph)
 
     this.internalRadius = style('radius')
-    this.radius = this.internalRadius + style('border-width')
+    this.shape = nodeShape(node, graph)
+    this.radius = this.shape.radius
     this.outsideComponentRadius = this.radius + style('node-margin')
+    this.internalVerticalOffset = 0
+    this.internalScaleFactor = undefined
+    this.insideComponents = new ComponentStack()
+    this.outsideComponents = new ComponentStack()
+
+    if (isClassTable(node, graph)) {
+      // The table is the whole node: no ring, icon, image or label (FR-043(f))
+      this.background = new ClassTable(node, graph, editing, style, measureTextContext)
+      this.internalScaleFactor = 1
+      this.outsideOffset = new Vector(0, 0)
+      return
+    }
+
     const ring = isRdf(graph) && node.layer === ONTOLOGY ? classRing(this.internalRadius, style) : undefined
     this.fitRadius = this.internalRadius - style('node-padding')
     if (ring) {
@@ -47,10 +63,6 @@ export default class VisualNode {
       this.fitRadius = Math.max(1, ring.clearRadius - Math.min(style('node-padding'), ring.clearRadius / 4))
     }
     this.background = new NodeBackground(node.position, this.internalRadius, editing, style, imageCache, ring)
-    this.internalVerticalOffset = 0
-    this.internalScaleFactor = undefined
-    this.insideComponents = new ComponentStack()
-    this.outsideComponents = new ComponentStack()
 
     const captionPosition = style('caption-position')
     const labelPosition = style('label-position')
@@ -253,10 +265,10 @@ export default class VisualNode {
 
   boundingBox() {
     let box = new BoundingBox(
-      this.position.x - this.radius,
-      this.position.x + this.radius,
-      this.position.y - this.radius,
-      this.position.y + this.radius
+      this.position.x - this.shape.halfWidth,
+      this.position.x + this.shape.halfWidth,
+      this.position.y - this.shape.halfHeight,
+      this.position.y + this.shape.halfHeight
     )
 
     if (this.outsideComponents.isEmpty()) {
@@ -268,11 +280,12 @@ export default class VisualNode {
       .translate(this.outsideOffset))
   }
 
+  // Less than `radius` inside the shape. For a circle, the distance to the centre.
   distanceFrom(point) {
     const localPoint = point.translate(this.position.vectorFromOrigin().invert())
     const outsidePoint = localPoint.translate(this.outsideOffset.invert())
     return Math.min(
-      this.position.vectorFrom(point).distance(),
+      this.shape.distance(this.position.vectorFrom(point)) + this.radius,
       this.outsideComponents.distanceFrom(outsidePoint)
     )
   }

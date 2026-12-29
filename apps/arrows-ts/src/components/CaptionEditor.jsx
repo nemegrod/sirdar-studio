@@ -59,7 +59,8 @@ export class CaptionEditor extends Component {
           background: 'transparent',
           textAlign: cssAlignFromSvgAlign(horizontal),
           ...caption.font,
-          lineHeight: 1.2
+          lineHeight: 1.2,
+          ...this.props.fieldStyle
         }}
       >
       </textarea>

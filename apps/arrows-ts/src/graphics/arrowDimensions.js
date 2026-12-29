@@ -28,8 +28,11 @@ const typeArrowDimensions = arrowWidth => {
 
 export const relationshipArrowDimensions = (resolvedRelationship, graph, leftNode) => {
   const style = styleKey => getStyleSelector(resolvedRelationship.relationship, styleKey)(graph)
-  const startRadius = resolvedRelationship.from.radius + style('margin-start')
-  const endRadius = resolvedRelationship.to.radius + style('margin-end')
+  const marginStart = style('margin-start')
+  const marginEnd = style('margin-end')
+  // From the centre of a node to where the arrow starts or ends, in the direction from that centre
+  const startReach = angle => resolvedRelationship.from.shape.reach(angle, marginStart)
+  const endReach = angle => resolvedRelationship.to.shape.reach(angle, marginEnd)
   const arrowWidth = style('arrow-width')
   const arrowColor = style('arrow-color')
   const selectionColor = adaptForBackground(selectionBorder, style)
@@ -51,8 +54,8 @@ export const relationshipArrowDimensions = (resolvedRelationship, graph, leftNod
   const leftToRight = resolvedRelationship.from === leftNode
 
   return {
-    startRadius,
-    endRadius,
+    startReach,
+    endReach,
     arrowWidth,
     arrowColor,
     selectionColor,
