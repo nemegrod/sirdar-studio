@@ -226,7 +226,7 @@ describe('what the dialog takes (LLD 5.09)', () => {
     const before = present(store);
     expect(inDialog(store, text)).toEqual({
       errorMessage:
-        'Turtle can only be imported into an RDF diagram. Nothing was imported. Create an RDF diagram with New, then import into it.',
+        'RDF data can only be imported into an RDF diagram. Nothing was imported. Create an RDF diagram with New, then import into it.',
       refused: true,
     });
     expect(present(store)).toBe(before);
@@ -238,7 +238,7 @@ describe('what the dialog takes (LLD 5.09)', () => {
     const store = start();
     const before = present(store);
     const message =
-      'A Turtle import can be at most 2 MB, and this is larger. Nothing was imported.';
+      'An RDF import can be at most 2 MB, and this is larger. Nothing was imported.';
     const large = head + '# '.repeat(1024 * 1024) + '\n:a a owl:Class .';
     expect(inDialog(store, large)).toEqual({
       errorMessage: message,
@@ -248,6 +248,8 @@ describe('what the dialog takes (LLD 5.09)', () => {
     const file = (name, size) => store.dispatch(fileRefusal({ name, size }));
     expect(file('a.ttl', 2 * 1024 * 1024 + 1)).toBe(message);
     expect(file('a.NT', 2 * 1024 * 1024 + 1)).toBe(message);
+    expect(file('a.trig', 2 * 1024 * 1024 + 1)).toBe(message);
+    expect(file('a.nq', 2 * 1024 * 1024 + 1)).toBe(message);
     expect(file('a.ttl', 2 * 1024 * 1024)).toBeNull();
     expect(file('a.json', 3 * 1024 * 1024)).toBeNull();
   });
@@ -256,7 +258,7 @@ describe('what the dialog takes (LLD 5.09)', () => {
 describe('more than 200,000 statements (LLD 5.09, "Limits")', () => {
   const text = many(200001);
   const refusal = (verb) =>
-    `A Turtle import can have at most 200,000 statements, and this has more. Nothing was ${verb}.`;
+    `An RDF import can have at most 200,000 statements, and this has more. Nothing was ${verb}.`;
 
   it('is refused in the dialog, and nothing changes', () => {
     const store = start();
@@ -283,7 +285,7 @@ describe('more than 200,000 statements (LLD 5.09, "Limits")', () => {
     const store = start(existing());
     const before = present(store);
     expect(inDialog(store, text).errorMessage).toMatch(
-      /^Turtle can only be imported into an RDF diagram\./
+      /^RDF data can only be imported into an RDF diagram\./
     );
     expect(present(store)).toBe(before);
   });
@@ -328,7 +330,7 @@ describe('a paste on the canvas (FR-021(i))', () => {
     const before = present(store);
     paste(store, head + '# '.repeat(1024 * 1024));
     expect(dialogs(store).pasteRefusedText).toBe(
-      'A Turtle import can be at most 2 MB, and this is larger. Nothing was pasted.'
+      'An RDF import can be at most 2 MB, and this is larger. Nothing was pasted.'
     );
     expect(present(store)).toBe(before);
   });
@@ -676,5 +678,144 @@ describe('placement of the imported nodes', () => {
     expect(after.relationships).toHaveLength(1001);
     expect(positions(after.nodes.slice(0, 2))).toEqual(positions(before.nodes));
     expectLayout(after, before, grid);
+  });
+});
+
+// TriG and N-Quads (FR-021(j), LLD 5.09). Each pair has the same statements in
+// the same order; TriG and N-Quads say one of them in two graphs.
+describe('TriG and N-Quads', () => {
+  const prefix = `@prefix : <${EX}> .\n`;
+  const turtle = `${prefix}
+:s1 :about :acme ; :name _:n .
+:acme a :Entity .
+_:n :fullName "Acme Holdings" .
+`;
+  const trig = `${prefix}
+:s1 { :s1 :about :acme ; :name _:n . }
+:s2 { :acme a :Entity . }
+:s3 { :acme a :Entity . }
+_:n :fullName "Acme Holdings" .
+`;
+  const type = '<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>';
+  const rows = [
+    [`<${EX}s1> <${EX}about> <${EX}acme>`, `<${EX}s1>`],
+    [`<${EX}s1> <${EX}name> _:n`, `<${EX}s1>`],
+    [`<${EX}acme> ${type} <${EX}Entity>`, `<${EX}s2>`],
+    [`<${EX}acme> ${type} <${EX}Entity>`, `<${EX}s3>`],
+    [`_:n <${EX}fullName> "Acme Holdings"`, ''],
+  ];
+  const nQuads = rows.map(([spo, g]) => `${spo} ${g} .`).join('\n');
+  const nTriples = [...new Set(rows.map(([spo]) => `${spo} .`))].join('\n');
+
+  const diagramFrom = (importIt) => {
+    const store = start(emptyGraph(RDF));
+    importIt(store);
+    return present(store);
+  };
+
+  describe.each([
+    ['TriG', trig, turtle, 'owners.trig'],
+    ['N-Quads', nQuads, nTriples, 'owners.nq'],
+  ])('%s', (_, text, same, fileName) => {
+    it.each([
+      ['a file', (store) => inDialog(store, text, fileName)],
+      ['text in the dialog', (store) => inDialog(store, text)],
+      ['a paste on the canvas', (store) => paste(store, text)],
+    ])('from %s gives the diagram of the same statements', (_, importIt) => {
+      const store = start(emptyGraph(RDF));
+      const before = present(store);
+      importIt(store);
+      expect(present(store).nodes.length).toBeGreaterThan(0);
+      expect(present(store)).toEqual(
+        diagramFrom((other) => inDialog(other, same))
+      );
+      expect(missingFromExport(store, same)).toEqual([]);
+      expect(undoSteps(store)).toBe(1);
+      importIt(store);
+      expect(result(store).summary).toEqual({ nothingNew: true });
+      expect(undoSteps(store)).toBe(1);
+      store.dispatch(undo());
+      expect(present(store)).toBe(before);
+    });
+  });
+
+  const faulty = `${prefix}\n:g {\n  :a :p . }`;
+
+  it.each([
+    ['faulty TriG, pasted', faulty, undefined, 'TriG', 4],
+    ['faulty TriG, as a file', faulty, 'a.trig', 'TriG', 4],
+    ['faulty N-Quads, as a file', `<${EX}a> <${EX}p> .`, 'a.nq', 'N-Quads', 1],
+    [
+      'a stray fourth term',
+      `${prefix}:a :p 1 .\n:a :p "x" :b .`,
+      undefined,
+      'Turtle',
+      3,
+    ],
+    ['a .ttl file with a graph', trig, 'a.ttl', 'Turtle', 3],
+  ])('refuses %s, and nothing changes', (_, text, fileName, format, line) => {
+    const store = start();
+    const before = present(store);
+    expect(inDialog(store, text, fileName)).toEqual({
+      errorMessage: `Line ${line}: the text cannot be read as ${format}. Nothing was imported.`,
+      refused: true,
+    });
+    expect(present(store)).toBe(before);
+    expect(undoSteps(store)).toBe(0);
+  });
+
+  it('takes faulty TriG on the canvas as plain text', () => {
+    const store = start();
+    paste(store, faulty);
+    expect(captions(store)).toContain('  :a :p . }');
+    expect(result(store)).toBeNull();
+  });
+
+  it.each([
+    ['TriG', trig],
+    ['N-Quads', nQuads],
+  ])('refuses %s in an LPG diagram', (_, text) => {
+    const store = start(existing());
+    const before = present(store);
+    expect(inDialog(store, text).errorMessage).toMatch(
+      /^RDF data can only be imported into an RDF diagram\./
+    );
+    expect(present(store)).toBe(before);
+  });
+
+  it('takes tab-separated text as cells, not as RDF', () => {
+    const cells = 'Camp\tRidge\nLake\tPeak';
+    const store = start();
+    expect(inDialog(store, cells)).toEqual({});
+    expect(captions(store)).toEqual([
+      'Existing',
+      'Camp',
+      'Ridge',
+      'Lake',
+      'Peak',
+    ]);
+    expect(result(store)).toBeNull();
+    const other = start();
+    paste(other, cells);
+    expect(captions(other)).toEqual(captions(store));
+    expect(result(other)).toBeNull();
+  });
+
+  it('gets a large .trig file as well as a change made while the question is open', () => {
+    const store = start();
+    const large =
+      prefix +
+      '@prefix owl: <http://www.w3.org/2002/07/owl#> .\n' +
+      Array.from(
+        { length: 301 },
+        (_, i) => `:g${i} { :c${i} a owl:Class . }`
+      ).join('\n');
+    inDialog(store, large, 'large.trig');
+    expect(result(store).question).toEqual({ newNodes: 301, newArrows: 0 });
+    store.dispatch(createNode());
+    store.dispatch(confirmTurtleImport());
+    expect(present(store).nodes).toHaveLength(303);
+    expect(result(store).summary).toBeDefined();
+    expect(undoSteps(store)).toBe(2);
   });
 });

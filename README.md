@@ -15,7 +15,7 @@ The app runs at <https://studio.sirdar.se/>. You need no account and no installa
 | Diagram | Import | Export |
 |---|---|---|
 | LPG | JSON, plain text | PNG, SVG, Cypher, JSON, URL, GraphQL |
-| RDF | JSON, Turtle, N-Triples, plain text | PNG, SVG, Turtle, JSON, URL |
+| RDF | JSON, Turtle, N-Triples, TriG, N-Quads, plain text | PNG, SVG, Turtle, JSON, URL |
 
 JSON is the format of arrows.app, with additions for RDF diagrams. Plain text gives one node for each cell, as from a spreadsheet. The URL holds the whole diagram, and opens it in the same installation of the app.
 
@@ -89,7 +89,7 @@ Most files of arrows.app are modified, and many are removed. The main changes:
 **Added**
 
 - RDF diagrams, next to the LPG diagrams of arrows.app: classes, properties and individuals in two layers, with the rules of RDF, RDFS and a part of OWL.
-- Import of Turtle and N-Triples, and export of Turtle.
+- Import of Turtle, N-Triples, TriG and N-Quads, and export of Turtle.
 - View mode, where the app arranges the nodes with a live layout.
 - The fonts are shipped with the app, so the app makes no request to another host.
 - Browser tests with Playwright, and more unit tests.

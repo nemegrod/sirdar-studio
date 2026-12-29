@@ -1,4 +1,5 @@
-// The Turtle import of the dialog and of the canvas (LLD 5.09).
+// The Turtle import of the dialog and of the canvas (LLD 5.09). "Turtle" here
+// also means N-Triples, TriG and N-Quads.
 import { layoutNewNodes } from '../layout/liveLayout';
 import { Point } from '../model/Point';
 import { showLayers } from '../model/rdf/layers';
@@ -7,6 +8,7 @@ import { nodeRadii, planTurtleImport } from '../model/rdf/planTurtleImport';
 import {
   askAboveArrows,
   askAboveNodes,
+  formatOfFile,
   isTooLarge,
   maxTurtleBytes,
   startsAsTurtle,
@@ -22,7 +24,7 @@ import {
 import { handlePaste, isJsonOrSvg, tryImport } from './import';
 import { setLayerShown } from './rdfLayers';
 
-// The text and the plan that wait for the user's answer
+// The text, its format and the plan that wait for the user's answer
 let waiting = null;
 
 // What the user is asked about before the plan is applied, or null
@@ -124,7 +126,7 @@ const apply = (plan) => (dispatch, getState) => {
 // Asks, or applies the plan and shows the summary. `confirmed`: the user has
 // been asked and has said yes.
 const carryOut =
-  ({ text, graph, plan, fromCanvas, confirmed }) =>
+  ({ text, format, graph, plan, fromCanvas, confirmed }) =>
   (dispatch) => {
     waiting = null;
     if (plan.nothingNew) {
@@ -133,7 +135,7 @@ const carryOut =
     }
     const question = !confirmed && questionFor(plan);
     if (question) {
-      waiting = { text, graph, plan };
+      waiting = { text, format, graph, plan };
       dispatch(showTurtleImport({ question, fromCanvas }));
       return;
     }
@@ -144,7 +146,8 @@ const carryOut =
 const importDocument = (text, document, fromCanvas) => (dispatch, getState) => {
   const graph = getPresentGraph(getState());
   const plan = planTurtleImport(graph, document);
-  dispatch(carryOut({ text, graph, plan, fromCanvas }));
+  const { format } = document;
+  dispatch(carryOut({ text, format, graph, plan, fromCanvas }));
 };
 
 export const confirmTurtleImport = () => (dispatch, getState) => {
@@ -153,17 +156,19 @@ export const confirmTurtleImport = () => (dispatch, getState) => {
   if (!waiting || !turtleImport?.question || state.viewMode.active) {
     return;
   }
-  const { text } = waiting;
+  const { text, format } = waiting;
   let { graph, plan } = waiting;
   const present = getPresentGraph(state);
   // A plan holds complete lists, so it fits only the diagram it was made for.
   // What is read depends on the diagram too.
   if (present !== graph) {
     graph = present;
-    plan = planTurtleImport(graph, readTurtleFor(graph, text));
+    plan = planTurtleImport(graph, readTurtleFor(graph, text, format));
   }
   const { fromCanvas } = turtleImport;
-  dispatch(carryOut({ text, graph, plan, fromCanvas, confirmed: true }));
+  dispatch(
+    carryOut({ text, format, graph, plan, fromCanvas, confirmed: true })
+  );
 };
 
 // Back to the form, or away altogether if there was no form
@@ -197,7 +202,7 @@ export const importText =
       if (isTooLarge(text)) {
         throw new ImportRefusal('turtle-too-large');
       }
-      const read = () => readTurtleFor(graph, text);
+      const read = () => readTurtleFor(graph, text, formatOfFile(fileName));
       const document = isTurtle ? read() : readStatements(read);
       if (!document) {
         return dispatch(tryImport(text, separation));
@@ -214,7 +219,7 @@ export const importText =
 // The refusal for a chosen file that is too large to be read, or null
 export const fileRefusal = (file) => (dispatch, getState) =>
   isRdf(getPresentGraph(getState())) &&
-  /\.(?:ttl|nt)$/i.test(file.name) &&
+  formatOfFile(file.name) &&
   file.size > maxTurtleBytes
     ? refusalText(new ImportRefusal('turtle-too-large'), 'import')
     : null;

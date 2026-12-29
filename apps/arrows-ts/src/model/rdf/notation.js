@@ -39,14 +39,14 @@ export const refusalText = ({ case: refusalCase, values }, verb) => {
     case 'bad-prefix':
       return `The prefix “${values.prefix}” or its namespace is not valid. ${nothingDone}`;
     case 'bad-turtle':
-      return `Line ${values.line && numberText(values.line)}: the text cannot be read as Turtle. ${nothingDone}`;
+      return `Line ${values.line && numberText(values.line)}: the text cannot be read as ${values.format}. ${nothingDone}`;
     case 'turtle-too-large':
-      return `A Turtle import can be at most ${maxTurtleBytes / 1024 / 1024} MB, and this is larger. ${nothingDone}`;
+      return `An RDF import can be at most ${maxTurtleBytes / 1024 / 1024} MB, and this is larger. ${nothingDone}`;
     case 'turtle-too-many-statements':
-      return `A Turtle import can have at most ${numberText(values.limit)} statements, and this has more. ${nothingDone}`;
+      return `An RDF import can have at most ${numberText(values.limit)} statements, and this has more. ${nothingDone}`;
     case 'turtle-into-lpg':
       return (
-        `Turtle can only be imported into an RDF diagram. ${nothingDone} ` +
+        `RDF data can only be imported into an RDF diagram. ${nothingDone} ` +
         `Create an RDF diagram with New, then ${verb} into it.`
       );
   }

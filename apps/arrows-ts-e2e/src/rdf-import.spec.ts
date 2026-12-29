@@ -165,10 +165,10 @@ test('a .ttl file into an empty diagram: summary, one undo step and export', asy
   await open(page, seed, 'RDF', true);
   await openImport(page);
   await expect(dialog(page)).toContainText(
-    'Turtle or N-Triples from a .ttl or .nt file or as pasted text.'
+    'RDF as Turtle (.ttl), N-Triples (.nt), TriG (.trig) or N-Quads (.nq), from a file or as pasted text.'
   );
   await expect(dialog(page)).toContainText(
-    'Turtle is added to this diagram: nothing is removed or replaced.'
+    'RDF is added to this diagram: nothing is removed or replaced. Graph names are not kept.'
   );
   await chooseFile(page, 'zoo.ttl', zoo);
   await expect(textArea(page)).toHaveValue(zoo);
@@ -283,7 +283,7 @@ test('an LPG diagram refuses Turtle in the dialog and pastes as before', async (
   await openImport(page);
   await importInDialog(page, zoo);
   await expect(dialog(page)).toContainText(
-    'Turtle can only be imported into an RDF diagram. Nothing was imported. Create an RDF diagram with New, then import into it.'
+    'RDF data can only be imported into an RDF diagram. Nothing was imported. Create an RDF diagram with New, then import into it.'
   );
   await expect(textArea(page)).toBeFocused();
   expect((await storedDiagram())!.graph).toEqual(before);
@@ -398,7 +398,7 @@ test('more than 2 MB is refused for a file and for a paste', async ({
   await openImport(page);
   await chooseFile(page, 'large.ttl', large);
   await expect(dialog(page)).toContainText(
-    'A Turtle import can be at most 2 MB, and this is larger. Nothing was imported.'
+    'An RDF import can be at most 2 MB, and this is larger. Nothing was imported.'
   );
   await expect(textArea(page)).toBeFocused();
   await expect(textArea(page)).toHaveValue('');
@@ -493,4 +493,61 @@ ex:B a owl:Class .
     "The file's prefix “ex” is “ex2” here."
   );
   await done(page);
+});
+
+// One named graph for each statement, as a tool that exports TriG writes it
+const trig = `${head}
+:s1 { :s1 a :EntityStatement ; :about :acme ; :name _:name ; :source _:source . }
+:s2 { :s2 a :EntityStatement ; :about :birch ; :source _:source . }
+:s3 { :acme :owns :birch . }
+:s4 { :acme :owns :birch . }
+_:name :fullName "Acme Holdings"@en .
+_:source :type "register" .
+`;
+
+test('a .trig file and pasted TriG: the statements of all graphs, without graph names', async ({
+  page,
+  seed,
+  storedDiagram,
+}) => {
+  await open(page, seed, 'RDF', true);
+  await openImport(page);
+  await expect(dialog(page)).toContainText(
+    'TriG (.trig) or N-Quads (.nq), from a file or as pasted text.'
+  );
+  await chooseFile(page, 'owners.trig', trig);
+  await expect(textArea(page)).toHaveValue(trig);
+  await button(page, 'Import').click();
+  await expect(dialog(page)).toContainText('Added:');
+  await done(page);
+  await expect
+    .poll(async () => iris((await storedDiagram())?.graph))
+    .toEqual(expect.arrayContaining(['s1', 's2', 'acme', 'birch']));
+  const count = (await storedDiagram())!.graph.nodes.length;
+
+  const exported = await exportedTurtle(page);
+  expect(exported).not.toContain('{');
+  const given = new Set(triples(exported));
+  // Blank node labels are renamed by the export
+  const named = new Parser()
+    .parse(trig)
+    .filter(
+      ({ subject, object }) =>
+        subject.termType !== 'BlankNode' && object.termType !== 'BlankNode'
+    )
+    .map(({ subject, predicate, object }) =>
+      [subject.value, predicate.value, object.value].join(' ')
+    );
+  expect(named.filter((t) => !given.has(t))).toEqual([]);
+  expect(exported).toContain('"Acme Holdings"@en');
+  expect(exported).toContain('"register"');
+
+  // One step of undo
+  await page.keyboard.press('Control+z');
+  await expect.poll(nodeCount(storedDiagram)).toBe(0);
+
+  await paste(page, trig);
+  await expect(dialog(page)).toContainText('Added:');
+  await done(page);
+  await expect.poll(nodeCount(storedDiagram)).toBe(count);
 });

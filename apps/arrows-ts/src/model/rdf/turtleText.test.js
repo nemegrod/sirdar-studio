@@ -1,4 +1,9 @@
-import { isTooLarge, maxTurtleBytes, startsAsTurtle } from './turtleText';
+import {
+  formatOfFile,
+  isTooLarge,
+  maxTurtleBytes,
+  startsAsTurtle,
+} from './turtleText';
 
 // Recognising Turtle and the size limit (FR-021(b) and (f), LLD 5.09). All names
 // are invented.
@@ -16,7 +21,7 @@ describe('startsAsTurtle', () => {
     expect(startsAsTurtle(text, { rdf: false })).toBe(true);
   });
 
-  it.each(['data.ttl', 'DATA.NT'])(
+  it.each(['data.ttl', 'DATA.NT', 'data.trig', 'data.nq'])(
     'takes any text of the file %s',
     (fileName) => {
       expect(startsAsTurtle('anything', { fileName, rdf: false })).toBe(true);
@@ -40,6 +45,20 @@ describe('startsAsTurtle', () => {
     '',
   ])('leaves %j alone', (text) => {
     expect(startsAsTurtle(text, { rdf: true })).toBe(false);
+  });
+});
+
+describe('formatOfFile', () => {
+  it.each([
+    ['data.ttl', 'Turtle'],
+    ['data.nt', 'Turtle'],
+    ['DATA.TriG', 'TriG'],
+    ['data.nq', 'N-Quads'],
+    ['data.json', undefined],
+    ['nq', undefined],
+    [undefined, undefined],
+  ])('gives the format of %s', (fileName, format) => {
+    expect(formatOfFile(fileName)).toEqual(format);
   });
 });
 
