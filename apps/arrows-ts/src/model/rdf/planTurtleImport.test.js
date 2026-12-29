@@ -333,6 +333,16 @@ _:x :next _:y . _:y :next _:x .
 <tag:x> <tag:y> <tag:z> .
 owl:Thing rdfs:subClassOf rdfs:Resource .
 `,
+  'TriG with one graph for each statement': `${header}
+:s1 { :s1 a :EntityStatement ; :about :acme ; :name _:name ;
+  :source _:source . }
+:s2 { :s2 a :EntityStatement ; :about :birch ; :source _:source . }
+:s3 { :s3 a :OwnershipStatement ; :subject :birch ; :interestedParty :acme .
+  :acme a :Entity . }
+:s4 { :acme a :Entity . }
+_:name :fullName "Acme Holdings"@en-GB .
+_:source :sourceType "officialRegister" .
+`,
   'N-Triples': `<http://example.org/a> <${RDF}type> <http://example.org/C> .
 <http://example.org/a> <http://example.org/p> "x"@en .
 <http://example.org/a> <http://example.org/q> _:n1 .
@@ -1018,7 +1028,10 @@ describe('a text that cannot be read (FR-021(d))', () => {
     const s = store(drawnDiagram());
     const before = current(s);
     expect(() => importText(s, `${header}:a :b :c .\n:d :e .`)).toThrow(
-      expect.objectContaining({ case: 'bad-turtle', values: { line: 7 } })
+      expect.objectContaining({
+        case: 'bad-turtle',
+        values: { format: 'Turtle', line: 7 },
+      })
     );
     expect(current(s)).toBe(before);
   });

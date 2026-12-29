@@ -112,3 +112,144 @@ describe('the limit of statements (LLD 5.09, "Limits")', () => {
     expect(() => readTurtle(many(200001) + end, base)).toThrow(refused);
   });
 });
+
+// One named graph for each statement, the graph name also its subject, blank
+// nodes used in more than one graph, and one statement in two graphs
+const trig = `@prefix ex: <${EX}> .
+ex:s1 { ex:s1 ex:name _:name ; ex:source _:source . }
+ex:s2 { ex:s2 ex:name _:name ; ex:source _:source . ex:acme a ex:Entity . }
+ex:s3 { ex:acme a ex:Entity . }
+_:name ex:fullName "Acme Holdings"@en-GB .
+_:source ex:type "register" .
+`;
+
+describe('TriG and N-Quads (FR-021(j), DES-061)', () => {
+  it('reads the statements of all graphs, with one label for a blank node', () => {
+    const document = readTurtle(trig, base);
+    expect(document.format).toEqual('TriG');
+    expect(document.prefixes).toEqual([{ prefix: 'ex', iri: EX }]);
+    // A statement in two graphs is still there twice; planning counts it once
+    expect(document.statements).toHaveLength(8);
+    const objects = document.statements.map(([, , object]) => object);
+    expect(objects[0]).toEqual(objects[2]);
+    expect(objects[1]).toEqual(objects[3]);
+    expect(objects[6]).toEqual({ text: 'Acme Holdings', language: 'en-GB' });
+  });
+
+  it.each([
+    [
+      'with and without graph names',
+      'N-Quads',
+      `<${EX}a> <${EX}p> <${EX}b> <${EX}g> .\n<${EX}a> <${EX}q> "x" .`,
+    ],
+    [
+      'as N-Triples',
+      'Turtle',
+      `<${EX}a> <${EX}p> <${EX}b> .\n<${EX}a> <${EX}q> "x" .`,
+    ],
+    ['as Turtle', 'Turtle', `@prefix : <${EX}> .\n:a :p :b ; :q "x" .`],
+  ])('reads lines %s as %s', (_, format, text) => {
+    const document = readTurtle(text, base);
+    expect(document.format).toEqual(format);
+    expect(document.statements).toHaveLength(2);
+    expect(document.statements[0][2]).toEqual({ iri: EX + 'b' });
+  });
+
+  const faultOf = (text, format) => {
+    try {
+      readTurtle(text, base, format);
+    } catch (error) {
+      return [error.case, error.values.format, error.values.line];
+    }
+    return 'no fault';
+  };
+  const lines = (...list) => list.join('\n');
+  const prefix = `@prefix e: <${EX}> .`;
+  const triple = `<${EX}a> <${EX}p> 1 .`;
+  const quad = `<${EX}a> <${EX}p> <${EX}b> <${EX}g> .`;
+
+  it.each([
+    [
+      'Turtle with prefixes',
+      'Turtle',
+      5,
+      lines(prefix, '', 'e:a e:p 1 .', '', 'e:b e:p .'),
+    ],
+    [
+      'a stray fourth term in prefixed names',
+      'Turtle',
+      4,
+      lines(prefix, '', 'e:a e:p 1 .', 'e:a e:p "x" e:b .'),
+    ],
+    [
+      'TriG after a correct graph',
+      'TriG',
+      9,
+      lines(
+        prefix,
+        '',
+        'e:g {',
+        '  e:a e:p 1 .',
+        '}',
+        '',
+        'e:h {',
+        '  e:a e:p 2 .',
+        '  e:b e:p . }'
+      ),
+    ],
+    [
+      'TriG in the line of its first graph',
+      'TriG',
+      3,
+      lines(prefix, '', 'e:g { e:a e:p . }'),
+    ],
+    [
+      'N-Quads',
+      'N-Quads',
+      6,
+      lines(quad, quad, quad, quad, quad, `<${EX}a> <${EX}p> .`),
+    ],
+    [
+      'N-Triples',
+      'Turtle',
+      6,
+      lines(triple, triple, triple, triple, triple, `<${EX}a> <${EX}p> .`),
+    ],
+    [
+      'RDF 1.2 inside a graph',
+      'TriG',
+      5,
+      lines(
+        prefix,
+        '',
+        'e:g {',
+        '  e:a e:p 1 .',
+        '  << e:a e:p 1 >> e:q 2 . }'
+      ),
+    ],
+    [
+      'RDF 1.2 in N-Quads',
+      'N-Quads',
+      2,
+      lines(quad, `<<( <${EX}a> <${EX}p> 1 )>> <${EX}q> 2 .`),
+    ],
+  ])('gives the format and line of a fault: %s', (_, format, line, text) => {
+    expect(faultOf(text)).toEqual(['bad-turtle', format, line]);
+  });
+
+  it('refuses a graph in a text that is to be read as Turtle', () => {
+    expect(faultOf(trig, 'Turtle')).toEqual(['bad-turtle', 'Turtle', 2]);
+  });
+
+  it.each([
+    [
+      'TriG',
+      `<${EX}g> { ` + `<${EX}a> <${EX}p> 1` + ', 1'.repeat(200000) + ' . }',
+    ],
+    ['N-Quads', `${quad}\n`.repeat(200001)],
+  ])('refuses %s above the limit of statements', (_, text) => {
+    expect(() => readTurtle(text, base)).toThrow(
+      expect.objectContaining({ case: 'turtle-too-many-statements' })
+    );
+  });
+});

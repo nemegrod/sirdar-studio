@@ -88,14 +88,16 @@ class ImportModal extends Component {
               <>
                 <p>
                   Import arrows JSON with the structure shown in the Export window, or
-                  Turtle or N-Triples from a .ttl or .nt file or as pasted text.
+                  RDF as Turtle (.ttl), N-Triples (.nt), TriG (.trig) or N-Quads (.nq),
+                  from a file or as pasted text.
                 </p>
                 <p>
-                  Turtle is added to this diagram: nothing is removed or replaced.
+                  RDF is added to this diagram: nothing is removed or replaced.
+                  Graph names are not kept.
                   Other text makes one node for each cell, as from a spreadsheet.
                 </p>
                 <p>
-                  Turtle, arrows JSON and other text can also be pasted straight into the app.
+                  RDF, arrows JSON and other text can also be pasted straight into the app.
                 </p>
               </>
             ) : (

@@ -1,4 +1,5 @@
-// Recognising Turtle before it is read (FR-021, LLD 5.09)
+// Recognising Turtle, N-Triples, TriG and N-Quads before they are read (FR-021,
+// LLD 5.09)
 
 // All limits of an import (LLD 5.09). Exactly the number is allowed.
 export const maxTurtleBytes = 2 * 1024 * 1024;
@@ -36,10 +37,16 @@ const declarations = [
 ];
 const absoluteIri = /^<[a-z][a-z0-9+.-]*:[^\s<>]*>/i;
 
+const formats = { ttl: 'Turtle', nt: 'Turtle', trig: 'TriG', nq: 'N-Quads' };
+
+// The format that the extension of a file decides, or undefined
+export const formatOfFile = (fileName) =>
+  formats[/\.(ttl|nt|trig|nq)$/i.exec(fileName || '')?.[1].toLowerCase()];
+
 // `rdf` tells whether the open diagram is RDF. Only there is a start with an IRI
-// taken for Turtle, so that a fault in N-Triples is reported.
-export const startsAsTurtle = (text, { fileName = '', rdf }) => {
-  if (/\.(?:ttl|nt)$/i.test(fileName || '')) {
+// taken for Turtle, so that a fault in N-Triples or N-Quads is reported.
+export const startsAsTurtle = (text, { fileName, rdf }) => {
+  if (formatOfFile(fileName)) {
     return true;
   }
   const start = withoutLeadingComments(text);
